@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Home, Languages, Search, Shirt, ShoppingBag, Sparkles, Users } from 'lucide-react';
 import { LANGS, LANG_COOKIE, type Key } from '@/i18n/dict';
 import { useLang } from '@/i18n/client';
+import { ThemeButton } from '@/components/ui/Theme';
 import { Logo } from '@/components/ui/Logo';
 import { useCart } from './Cart';
 import { SearchSheet } from './Search';
@@ -18,10 +19,10 @@ function LangSwitch() {
   const router = useRouter();
   const [busy, start] = useTransition();
   return (
-    <label className={`relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 font-semibold  ${busy ? 'opacity-60' : ''}`}>
+    <label className={`relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 font-semibold hover:bg-navy-tint sm:px-3 ${busy ? 'opacity-60' : ''}`}>
       <Languages size={20} strokeWidth={2} aria-hidden="true" />
       <span aria-hidden="true">{LANGS.find((l) => l.code === lang)!.short}</span>
-      <select aria-label={t('language')} value={lang} className="absolute inset-0 cursor-pointer text-ink opacity-0"
+      <select aria-label={t('language')} value={lang} className="absolute inset-0 cursor-pointer bg-card text-body opacity-0"
         onChange={(e) => { document.cookie = `${LANG_COOKIE}=${e.target.value};path=/;max-age=31536000;samesite=lax`; start(() => router.refresh()); }}>
         {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
       </select>
@@ -54,10 +55,11 @@ export function Nav() {
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 lg:ml-0">
-            <button type="button" onClick={() => setSearch(true)} aria-label={t('search')} className={`grid h-12 w-12 place-items-center rounded-full hover:bg-navy-tint`}><Search size={23} strokeWidth={2.2} /></button>
+          <div className="ml-auto flex items-center lg:ml-0 lg:gap-1">
+            <button type="button" onClick={() => setSearch(true)} aria-label={t('search')} className={`grid h-12 w-10 sm:w-12 place-items-center rounded-full hover:bg-navy-tint`}><Search size={23} strokeWidth={2.2} /></button>
             <LangSwitch />
-            <button type="button" data-cart-button onClick={cart.open} aria-label={cartLabel} className={`relative grid h-12 w-12 place-items-center rounded-full hover:bg-navy-tint`}><ShoppingBag size={24} strokeWidth={2.1} /><Count n={cart.count} /></button>
+            <ThemeButton className="grid h-12 w-10 sm:w-12 place-items-center rounded-full hover:bg-navy-tint" />
+            <button type="button" data-cart-button onClick={cart.open} aria-label={cartLabel} className={`relative -mr-2 grid h-12 w-12 place-items-center rounded-full hover:bg-navy-tint`}><ShoppingBag size={24} strokeWidth={2.1} /><Count n={cart.count} /></button>
           </div>
         </div>
       </header>
@@ -65,7 +67,7 @@ export function Nav() {
         <nav aria-label="Quick" className="bar solid fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 flex rounded-[26px] !shadow-lift lg:hidden">
           {LINKS.map(([href, k, Icon]) => {
             const a = on(path, href);
-            return <Link key={href} href={href} aria-current={a ? 'page' : undefined} className={`relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] ${a ? 'font-bold text-navy' : 'font-medium text-navy-soft'}`}>
+            return <Link key={href} href={href} aria-current={a ? 'page' : undefined} className={`relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] ${a ? 'font-bold text-ink' : 'font-medium text-navy-soft'}`}>
               {a && <motion.span layoutId="tab-pill" transition={glide} className="absolute inset-1 rounded-[22px] bg-saffron-light" />}<Icon className="relative" size={22} strokeWidth={a ? 2.4 : 1.9} /><span className="relative">{t(k)}</span></Link>;
           })}
         </nav>

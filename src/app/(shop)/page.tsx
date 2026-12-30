@@ -12,8 +12,8 @@ import { Reveal } from '@/components/ui/Reveal';
 export const dynamic = 'force-dynamic';
 
 const TILES = [
-  ['bg-[#FFCB8F] text-ink', 'lg:col-span-5'], ['bg-navy text-white', 'lg:col-span-4'], ['bg-[#CBE5D2] text-ink', 'lg:col-span-3'],
-  ['bg-[#DADDF6] text-ink', 'lg:col-span-3'], ['bg-saffron text-ink', 'lg:col-span-5'], ['bg-[#EFE8DA] text-ink', 'lg:col-span-4'],
+  ['bg-tile-sand text-navy', 'lg:col-span-5'], ['bg-navy text-white', 'lg:col-span-4'], ['bg-tile-leaf text-navy', 'lg:col-span-3'],
+  ['bg-tile-sky text-navy', 'lg:col-span-3'], ['bg-saffron text-ink', 'lg:col-span-5'], ['bg-tile-clay text-navy', 'lg:col-span-4'],
 ] as const;
 
 export default async function Home() {

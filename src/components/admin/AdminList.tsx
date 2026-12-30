@@ -21,10 +21,10 @@ export function AdminList({ entity, rows, initial, find = '' }: { entity: Entity
       <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="font-display text-[2.3rem] capitalize leading-tight text-navy">{entity}</h1><Link href={`/admin/${entity}/new`} className="btn-saffron"><Plus size={19} strokeWidth={2.6} />Add {ONE[entity]}</Link></div>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <label className="relative min-w-[240px] flex-1 sm:max-w-[340px]"><span className="sr-only">Search {entity}</span><Search size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-navy" /><input type="search" className="field !pl-11" placeholder={`Search ${entity}`} value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <div role="group" aria-label="Status" className="scroll-x gap-1.5">{['', ...states].map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={`min-h-[44px] shrink-0 rounded-full px-4 font-semibold ${status === s ? 'bg-navy text-white' : 'text-navy hover:bg-navy-tint'}`}>{s ? s[0] + s.slice(1).toLowerCase() : 'All'} <span className="tnum font-normal">{hit.filter((r) => !s || r.status === s).length}</span></button>)}</div>
+        <div role="group" aria-label="Status" className="scroll-x gap-1.5">{['', ...states].map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={`min-h-[44px] shrink-0 rounded-full px-4 font-semibold ${status === s ? 'bg-pick text-pick-ink' : 'text-navy hover:bg-navy-tint'}`}>{s ? s[0] + s.slice(1).toLowerCase() : 'All'} <span className="tnum font-normal">{hit.filter((r) => !s || r.status === s).length}</span></button>)}</div>
       </div>
       {show.length === 0 ? <p className="mt-10 text-[1.1rem]">{rows.length ? 'Nothing matches.' : `No ${entity} yet.`}</p> : (
-        <ul className="mt-5 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white">
+        <ul className="mt-5 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-card">
           {show.map((r) => (
             <li key={r.id} data-testid="admin-row"><Link href={`/admin/${entity}/${r.id}`} className="grid min-h-[84px] grid-cols-[56px_1fr_auto] items-center gap-4 px-3 py-2.5 hover:bg-saffron-tint sm:px-5 md:grid-cols-[56px_1fr_120px_110px_110px]">
               <Photo src={r.image} alt="" sizes="56px" className="h-[68px] w-14 rounded-[10px]" />

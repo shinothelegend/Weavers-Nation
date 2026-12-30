@@ -25,9 +25,13 @@ Google Sans everywhere: one modern family that covers Latin, Devanagari and Telu
 
 Real saree parts do the decorating: the temple border, drawn as smooth curves, and the jharokha arch for people. Categories get a floating piece of the real cloth. One border to a section. No borders around cards.
 
+## Dark mode
+
+Indigo-dyed cloth by moonlight: deep indigo page, cotton-white letters, the same saffron and green. Never plain black or grey.
+
 ## Motion
 
-Short and quiet. The loom weaves the headline, page changes are bands of thread, and a product photo carries into its own page. All of it is off when the device asks for reduced motion.
+Short and quiet. The charkha spins the yarn, the loom weaves the headline, page changes are bands of thread, and a product photo carries into its own page. All of it is off when the device asks for reduced motion.
 
 ## Words
 

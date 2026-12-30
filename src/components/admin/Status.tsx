@@ -1,2 +1,2 @@
-const LOOK: Record<string, string> = { PUBLISHED: 'bg-leaf-tint text-leaf-deep', ACTIVE: 'bg-leaf-tint text-leaf-deep', DRAFT: 'bg-saffron-tint text-[#8a3a00]', ARCHIVED: 'bg-[#ececf2] text-[#4a4c74]', INACTIVE: 'bg-[#ececf2] text-[#4a4c74]' };
+const LOOK: Record<string, string> = { PUBLISHED: 'bg-leaf-tint text-leaf-deep', ACTIVE: 'bg-leaf-tint text-leaf-deep', DRAFT: 'bg-saffron-tint text-saffron-deep', ARCHIVED: 'bg-navy-tint text-navy-soft', INACTIVE: 'bg-navy-tint text-navy-soft' };
 export const Status = ({ s }: { s: string }) => <span data-testid="status" className={`inline-block shrink-0 rounded-full px-3 py-1 text-[.92rem] font-bold ${LOOK[s]}`}>{s[0] + s.slice(1).toLowerCase()}</span>;

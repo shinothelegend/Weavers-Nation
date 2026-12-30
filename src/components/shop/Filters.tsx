@@ -35,8 +35,8 @@ function PriceRange({ min, max }: { min: number; max: number }) {
   useEffect(() => { setLo(q.get('minPrice') || ''); setHi(q.get('maxPrice') || ''); }, [q]);
   const apply = () => { let a = lo, b = hi; if (a && b && Number(a) > Number(b)) [a, b] = [b, a]; if (a !== (q.get('minPrice') || '') || b !== (q.get('maxPrice') || '')) set({ minPrice: a || null, maxPrice: b || null }); };
   const inp = (label: string, v: string, f: (s: string) => void, ph: number) => (
-    <label className="min-w-0 flex-1 text-[.95rem] text-navy-soft">{label}<span className="relative mt-1 block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink">₹</span>
-      <input className="field tnum !pl-7 !pr-2 text-ink" inputMode="numeric" value={v} placeholder={ph.toLocaleString('en-IN')} onChange={(e) => f(e.target.value.replace(/\D/g, '').slice(0, 8))} onBlur={apply} onKeyDown={(e) => e.key === 'Enter' && apply()} /></span></label>
+    <label className="min-w-0 flex-1 text-[.95rem] text-navy-soft">{label}<span className="relative mt-1 block"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-body">₹</span>
+      <input className="field tnum !pl-7 !pr-2 text-body" inputMode="numeric" value={v} placeholder={ph.toLocaleString('en-IN')} onChange={(e) => f(e.target.value.replace(/\D/g, '').slice(0, 8))} onBlur={apply} onKeyDown={(e) => e.key === 'Enter' && apply()} /></span></label>
   );
   return <div className="flex gap-3">{inp(t('min'), lo, setLo, min)}{inp(t('max'), hi, setHi, max)}</div>;
 }
@@ -47,7 +47,7 @@ export function FilterPanel({ facets }: { facets: Facets }) {
     <div className="divide-y divide-line">
       <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-3 pb-3 font-bold text-navy">{t('inStockOnly')}
         <input type="checkbox" role="switch" className="peer sr-only" checked={q.get('available') === 'true'} onChange={(e) => set({ available: e.target.checked ? 'true' : null })} />
-        <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-[#8587ab] transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-leaf peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy" />
+        <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-edge transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-leaf peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy" />
       </label>
       <fieldset className="py-5"><legend className="float-left mb-3 w-full font-bold text-navy">{t('price')}</legend><div className="clear-both"><PriceRange min={facets.price.min} max={facets.price.max} /></div></fieldset>
       {GROUPS.map(([param, label, key], gi) => {
@@ -85,14 +85,14 @@ export function MobileFilterBar({ facets, total }: { facets: Facets; total: numb
   const n = ['category', 'craft', 'state', 'weaver', 'designer'].reduce((k, p) => k + split(q.get(p)).length, 0) + (q.get('available') ? 1 : 0) + (q.get('minPrice') || q.get('maxPrice') ? 1 : 0);
   return (
     <>
-      <div className="sticky top-[var(--head)] z-30 -mx-4 mb-5 flex divide-x divide-line border-y border-line bg-white sm:-mx-6 lg:hidden">
+      <div className="sticky top-[var(--head)] z-30 -mx-4 mb-5 flex divide-x divide-line border-y border-line bg-card sm:-mx-6 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} className="flex min-h-[56px] flex-1 items-center justify-center gap-2 font-bold text-navy"><SlidersHorizontal size={19} />{t('filter')}{n > 0 && <span className="tnum grid h-6 min-w-[24px] place-items-center rounded-full bg-saffron px-1.5 text-[.9rem] text-ink">{n}</span>}</button>
         <SortSelect bare />
       </div>
       <Sheet open={open} onClose={() => setOpen(false)} side="bottom" label={t('filters')}>
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-5 pb-1 pt-4"><h2 className="font-display text-[1.6rem] text-navy">{t('filters')}</h2><button type="button" aria-label={t('close')} onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-navy-tint"><X size={22} /></button></div>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-card px-5 pb-1 pt-4"><h2 className="font-display text-[1.6rem] text-navy">{t('filters')}</h2><button type="button" aria-label={t('close')} onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-navy-tint"><X size={22} /></button></div>
         <div className="px-5 pb-6"><FilterPanel facets={facets} /></div>
-        <div className="sticky bottom-0 bg-white p-4 shadow-bar"><button type="button" onClick={() => setOpen(false)} className="btn-navy w-full">{t('show')} {total} {t(total === 1 ? 'piece' : 'pieces')}</button></div>
+        <div className="sticky bottom-0 bg-card p-4 shadow-bar"><button type="button" onClick={() => setOpen(false)} className="btn-navy w-full">{t('show')} {total} {t(total === 1 ? 'piece' : 'pieces')}</button></div>
       </Sheet>
     </>
   );

@@ -71,7 +71,7 @@ export function Uploader({ label, pics, onChange, max = 1, primary = false, erro
         ))}
         {(pics.length < max || max === 1) && (
           <button type="button" aria-describedby={error ? `${id}-e` : undefined} aria-label={`${pics.length && max === 1 ? 'Replace' : 'Add'}: ${label}`} onClick={() => input.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}
-            className={`grid min-h-[130px] w-[150px] place-content-center justify-items-center gap-2 self-start rounded-[10px] border-2 border-dashed px-3 py-6 text-center font-semibold text-navy ${error ? 'border-sindoor' : 'border-[#8587ab]'} ${over ? 'bg-saffron-tint' : 'hover:bg-saffron-tint'}`}><ImagePlus size={26} />{pics.length && max === 1 ? 'Replace photo' : 'Add photo'}</button>
+            className={`grid min-h-[130px] w-[150px] place-content-center justify-items-center gap-2 self-start rounded-[10px] border-2 border-dashed px-3 py-6 text-center font-semibold text-navy ${error ? 'border-sindoor' : 'border-edge'} ${over ? 'bg-saffron-tint' : 'hover:bg-saffron-tint'}`}><ImagePlus size={26} />{pics.length && max === 1 ? 'Replace photo' : 'Add photo'}</button>
         )}
       </div>
       <input ref={input} type="file" accept={OK.join(',')} multiple={max > 1} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { take(e.target.files); e.target.value = ''; }} />

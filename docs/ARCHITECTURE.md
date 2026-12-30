@@ -45,3 +45,9 @@ erDiagram
 ## The loom
 
 `components/loom` turns each phrase into a grid of thread crossings (`pattern.ts`). A shader draws those threads as cloth, warp and reed, and a second pass bends the picture through the glass buttons and optional rain. It draws only while something moves and only while on screen. Without WebGL2 the page shows a plain heading and buttons. With reduced motion on, the cloth is already finished and still.
+
+`Charkha.tsx` is the spinning wheel beside it. The wheel is 36 rendered frames of one slat step, played on a canvas, so the light stays still while the wood turns. The two share one `Link` object: the wheel's speed sets the loom's pace, and the loom reports where its cloth edge is so the yarn can reach it. Drag, tap or press the wheel to spin it.
+
+## Dark mode
+
+Colours that change live as variables in `globals.css` under `:root` and `[data-theme='dark']`, and Tailwind names read them (`bg-card`, `text-navy`, `bg-tile-sky`). `ui/Theme.tsx` follows the device until someone uses the switch, then keeps the choice in the `wn_theme` cookie so the server sends the right page first time. The loom reweaves in indigo.

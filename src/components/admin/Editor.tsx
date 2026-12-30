@@ -143,7 +143,7 @@ export function Editor({ entity, record, options }: { entity: Entity; record: an
           <Box e={errors.variants}>
             <ul className="space-y-4">{(v.variants as Variant[]).map((x, i) => (
               <li key={i} data-testid="variant" className="grid items-end gap-3 rounded-card bg-khadi p-4 sm:grid-cols-[1fr_1.4fr_1.2fr] lg:grid-cols-[1fr_1.4fr_1.3fr_.9fr_.7fr]">
-                {([['name', 'Type', 'size'], ['value', 'Value', '2.5 m'], ['sku', 'Option SKU', ''], ['priceOverride', 'Price (₹)', 'Same'], ['stockQty', 'Stock', 'Any']] as const).map(([k, l, ph]) => <label key={k} className="font-semibold text-navy">{l}<input className="field mt-1 font-normal text-ink" value={x[k]} placeholder={ph} inputMode={k === 'stockQty' ? 'numeric' : k === 'priceOverride' ? 'decimal' : undefined} onChange={(e) => setVar(i, { [k]: e.target.value })} /></label>)}
+                {([['name', 'Type', 'size'], ['value', 'Value', '2.5 m'], ['sku', 'Option SKU', ''], ['priceOverride', 'Price (₹)', 'Same'], ['stockQty', 'Stock', 'Any']] as const).map(([k, l, ph]) => <label key={k} className="font-semibold text-navy">{l}<input className="field mt-1 font-normal text-body" value={x[k]} placeholder={ph} inputMode={k === 'stockQty' ? 'numeric' : k === 'priceOverride' ? 'decimal' : undefined} onChange={(e) => setVar(i, { [k]: e.target.value })} /></label>)}
                 <div className="flex items-center justify-between sm:col-span-3 lg:col-span-5"><Check label="Available" v={x.available} set={(b) => setVar(i, { available: b })} />{Object.keys(x.extra).length > 0 && <span>{Object.entries(x.extra).map(([k, z]) => `${k}: ${z}`).join(', ')}</span>}<button type="button" onClick={() => set('variants')((a: Variant[]) => a.filter((_, k) => k !== i))} className="inline-flex min-h-[44px] items-center gap-2 px-2 font-semibold text-sindoor"><Trash2 size={18} />Remove option</button></div>
               </li>))}</ul>
             {errors.variants && <p className="mt-3 font-semibold text-sindoor">{errors.variants}</p>}
@@ -159,7 +159,7 @@ export function Editor({ entity, record, options }: { entity: Entity; record: an
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 bg-white shadow-bar lg:left-[250px]">
+      <div className="fixed inset-x-0 bottom-0 z-30 bg-card shadow-bar lg:left-[250px]">
         <div className="flex max-w-[1000px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8 lg:px-12">
           <button type="submit" disabled={off || (!dirty && !!id)} className={isCat ? 'btn-navy' : 'btn-line'}>{busy === 'save' ? 'Saving…' : live ? 'Save changes' : isCat ? 'Save category' : 'Save draft'}</button>
           {!isCat && status === 'DRAFT' && <button type="button" disabled={off} onClick={() => act('publish', 'Published. Customers can see it now.')} className="btn-navy">{busy === 'publish' ? 'Publishing…' : 'Publish'}</button>}

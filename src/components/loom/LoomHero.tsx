@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CloudRain, CloudSun, Pause, Play } from 'lucide-react';
 import { useLang } from '@/i18n/client';
+import { useTheme } from '@/components/ui/Theme';
+import { Charkha, WEAVE, type Link as Yarn } from './Charkha';
 import { buildPattern, type Phrase } from './pattern';
 import { CLOTH, GLASS, VERT } from './shaders';
 
@@ -14,18 +16,23 @@ const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 export function LoomHero() {
   const { t, lang } = useLang();
-  const root = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), shuttle = useRef<HTMLImageElement>(null);
+  const { theme } = useTheme();
+  const hero = useRef<HTMLElement>(null);
+  const link = useRef<Yarn>({ spin: 0, weaving: true, paused: false, fell: 300, wake: () => {}, spun: () => {} });
+  const root = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), shuttle = useRef<HTMLImageElement>(null);
   const [live, setLive] = useState(false);
   const [paused, setPaused] = useState(false);
   const [rain, setRain] = useState(false);
-  const ctl = useRef({ paused: false, rain: false, wake: () => {} });
+  const ctl = useRef({ paused: false, rain: false, wake: () => {}, dye: () => {} });
   ctl.current.paused = paused; ctl.current.rain = rain;
-  useEffect(() => { ctl.current.wake(); }, [paused, rain]);
+  link.current.paused = paused;
+  useEffect(() => { ctl.current.wake(); link.current.wake(); }, [paused, rain]);
+  useEffect(() => { ctl.current.dye(); }, [theme]);
 
   useEffect(() => {
     const el = root.current!, canvas = cv.current!;
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-    if (!gl) return;
+    if (!gl) { link.current.weaving = false; link.current.fell = canvas.clientHeight / 2; return; }
     let dead = false, stop = () => {};
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still) setPaused(true);
@@ -62,14 +69,14 @@ export function LoomHero() {
       const tex = (filter: number) => { const x = g.createTexture()!; g.bindTexture(g.TEXTURE_2D, x); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, filter], [g.TEXTURE_MAG_FILTER, filter], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return x; };
       const patT = tex(g.NEAREST), warpT = tex(g.NEAREST), sceneT = tex(g.LINEAR), fbo = g.createFramebuffer();
 
-      let W = 0, H = 0, w = 0, h = 0, dpr = 1, cell = 3, N = 10, R = 140, offX = 0, size = [1, 1], rects: number[] = new Array(16).fill(0), shW = 200;
+      let W = 0, H = 0, w = 0, h = 0, dpr = 1, cell = 3, N = 10, R = 140, offX = 0, size = [1, 1], rects: number[] = new Array(16).fill(0), shW = 200, dark = 0;
       const buttons = Array.from(el.querySelectorAll<HTMLElement>('[data-glass]'));
       const layout = () => {
         w = el.clientWidth; h = el.clientHeight;
         const real = window.devicePixelRatio || 1;
         dpr = real > 2 ? real / 2 : real;
         W = canvas.width = Math.round(w * dpr); H = canvas.height = Math.round(h * dpr);
-        const narrow = w < 720;
+        const narrow = w < 720, stack = narrow || w / h < 1.45, night = document.documentElement.dataset.theme === 'dark';
         cell = Math.max(2, Math.round((narrow ? 2 : w > 1700 ? 4 : 3) * dpr));
         const cols = Math.ceil(W / cell);
         offX = Math.floor((W - cols * cell) / 2);
@@ -77,8 +84,8 @@ export function LoomHero() {
         N = Math.max(4, Math.floor((H - head) / cell / PASSES)); R = N * PASSES;
         const box = el.getBoundingClientRect();
         const lowest = Math.max(0, ...buttons.map((b) => box.bottom - b.getBoundingClientRect().top));
-        const pt = buildPattern(phrases, cols, R, narrow, Math.round(((lowest + 14) * dpr) / cell));
-        size = [pt.cols, pt.rows];
+        const pt = buildPattern(phrases, cols, R, narrow, Math.round(((lowest + 14) * dpr) / cell), stack, night);
+        dark = night ? 1 : 0; size = [pt.cols, pt.rows];
         g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
         g.bindTexture(g.TEXTURE_2D, patT); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, pt.cols, pt.rows, 0, g.RGBA, g.UNSIGNED_BYTE, pt.data);
         g.bindTexture(g.TEXTURE_2D, warpT); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, pt.cols, 1, 0, g.RGBA, g.UNSIGNED_BYTE, pt.warp);
@@ -118,8 +125,9 @@ export function LoomHero() {
         g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, sceneT);
         const q = glass.u;
         g.uniform1i(q('scene'), 0); g.uniform4fv(q('glassRects[0]'), rects); g.uniform4f(q('glassContact'), contact[0], contact[1], glow > 0.01 ? contact[2] : 0, press);
-        g.uniform2f(q('glassViewport'), w, h); g.uniform1f(q('clock'), clock); g.uniform4f(q('seasonMix'), wet, 0, 0, 0);
+        g.uniform2f(q('glassViewport'), w, h); g.uniform1f(q('clock'), clock); g.uniform1f(q('night'), dark); g.uniform4f(q('seasonMix'), wet, 0, 0, 0);
         g.drawArrays(g.TRIANGLES, 0, 3);
+        link.current.fell = h - (fell + (resting ? 0 : N * cell * 0.5)) / dpr;
         const im = shuttle.current!;
         im.style.transform = `translate3d(${sx / dpr - shW / 2}px, ${h - sy / dpr - im.offsetHeight / 2}px, 0) scaleX(${dir})`;
       };
@@ -133,17 +141,21 @@ export function LoomHero() {
         press += (target - press) * Math.min(1, dt * 14); if (Math.abs(target - press) < 0.01) press = target;
         if (wet > 0) clock += dt;
         const done = Math.abs(picks % PASSES) < 1e-6 && picks > 0;
+        const pace = Math.min(3.6, Math.max(0.3, Math.abs(link.current.spin) / WEAVE));   // the wheel sets the pace
         if (!c.paused) {
           if (done && hold < HOLD) hold += dt;
-          else { hold = 0; const next = picks + dt / PASS, edgeAt = (Math.floor(picks / PASSES + 1e-6) + 1) * PASSES; picks = next >= edgeAt ? edgeAt : next; if (picks >= PASSES * phrases.length * 2) picks -= PASSES * phrases.length; }
+          else { hold = 0; const next = picks + (dt * pace) / PASS, edgeAt = (Math.floor(picks / PASSES + 1e-6) + 1) * PASSES; picks = next >= edgeAt ? edgeAt : next; if (picks >= PASSES * phrases.length * 2) picks -= PASSES * phrases.length; }
         }
         draw();
         const weaving = !c.paused && !(Math.abs(picks % PASSES) < 1e-6 && picks > 0);
+        link.current.weaving = weaving;
         if (weaving || wet > 0 || press !== target) { if (seen && !document.hidden) raf = requestAnimationFrame(tick); }
         else if (!c.paused) { clearTimeout(timer); timer = window.setTimeout(() => { hold = HOLD; wake(); }, Math.max(0, HOLD - hold) * 1000); }
       };
       const wake = () => { clearTimeout(timer); if (!raf && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
       ctl.current.wake = wake;
+      ctl.current.dye = () => { layout(); draw(); wake(); };
+      link.current.spun = () => { if (!ctl.current.paused) { hold = HOLD; wake(); } };
 
       layout(); draw(); setLive(true); wake();
 
@@ -170,33 +182,36 @@ export function LoomHero() {
         cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(rz); ro.disconnect(); io.disconnect(); off.forEach((x) => x());
         document.removeEventListener('visibilitychange', vis); canvas.removeEventListener('webglcontextlost', lost);
         [patT, warpT, sceneT].forEach((x) => g.deleteTexture(x)); g.deleteFramebuffer(fbo); g.deleteBuffer(quad); g.deleteProgram(cloth.p); g.deleteProgram(glass.p);
-        ctl.current.wake = () => {};
+        ctl.current.wake = ctl.current.dye = link.current.spun = () => {};
       };
     }
     return () => { dead = true; stop(); setLive(false); };
   }, [lang]);
 
-  const pill = 'inline-flex min-h-[54px] items-center justify-center rounded-full px-7 text-[1.05rem] font-bold text-ink sm:px-9 sm:text-[1.15rem]';
+  const pill = 'inline-flex min-h-[52px] items-center justify-center rounded-full px-6 text-center text-[1.05rem] font-bold leading-tight sm:min-h-[54px] sm:px-8 sm:text-[1.12rem]';
   return (
-    <section ref={root} className="relative h-[calc(100svh-128px)] min-h-[500px] w-full overflow-hidden bg-khadi lg:h-[calc(100svh-84px)]">
+    <section ref={hero} className="relative flex flex-col overflow-hidden lg:grid lg:h-[calc(100svh-84px)] lg:min-h-[540px] lg:grid-cols-[minmax(0,39fr)_minmax(0,61fr)]">
+      <Charkha link={link} hero={hero} loom={root} />
+      <div ref={root} className="relative order-1 h-[calc(100svh-376px)] min-h-[410px] overflow-hidden bg-khadi sm:h-[56svh] lg:order-2 lg:h-full">
       <canvas ref={cv} aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${live ? 'opacity-100' : 'opacity-0'}`} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={shuttle} src="/art/shuttle.webp" alt="" width={760} height={228} className={`pointer-events-none absolute left-0 top-0 h-auto w-[170px] max-w-none sm:w-[270px] ${live ? '' : 'opacity-0'}`} />
-      <h1 className={`absolute inset-x-6 top-[30%] text-center font-display text-[17vw] leading-none text-navy sm:text-[11vw] ${live ? 'opacity-0' : ''}`}>{t('heroTitle')}</h1>
-      <div className="absolute inset-x-0 bottom-9 flex flex-col items-center justify-center gap-3 px-5 sm:bottom-12 sm:flex-row sm:gap-5">
-        <Link data-glass href="/products" className={`${pill} w-full max-w-[300px] sm:w-auto ${live ? '' : 'bg-saffron'}`}>{t('heroShop')}</Link>
-        <Link data-glass href="/weavers" className={`${pill} w-full max-w-[300px] sm:w-auto ${live ? '' : 'bg-white shadow-lift'}`}>{t('heroMeet')}</Link>
+      <h1 className={`absolute inset-x-6 top-[30%] text-center font-display text-[17vw] leading-none text-navy lg:text-[8vw] ${live ? 'opacity-0' : ''}`}>{t('heroTitle')}</h1>
+      <div className="absolute inset-x-0 bottom-6 flex flex-col items-center justify-center gap-2.5 px-5 sm:bottom-10 sm:flex-row sm:gap-5">
+        <Link data-glass href="/products" className={`${pill} w-full max-w-[280px] text-ink sm:w-auto ${live ? '' : 'bg-saffron'}`}>{t('heroShop')}</Link>
+        <Link data-glass href="/weavers" className={`${pill} w-full max-w-[280px] text-navy sm:w-auto ${live ? '' : 'bg-card shadow-lift'}`}>{t('heroMeet')}</Link>
       </div>
       {live && (
         <div className="absolute right-3 top-3 flex gap-2 sm:right-5">
-          <button type="button" aria-pressed={rain} onClick={() => setRain(!rain)} title={t(rain ? 'rainOff' : 'rainOn')} aria-label={t(rain ? 'rainOff' : 'rainOn')} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-lift hover:bg-navy-tint">
+          <button type="button" aria-pressed={rain} onClick={() => setRain(!rain)} title={t(rain ? 'rainOff' : 'rainOn')} aria-label={t(rain ? 'rainOff' : 'rainOn')} className="grid h-11 w-11 place-items-center rounded-full bg-card text-navy shadow-lift hover:bg-navy-tint">
             {rain ? <CloudSun size={20} /> : <CloudRain size={20} />}
           </button>
-          <button type="button" onClick={() => setPaused(!paused)} title={t(paused ? 'play' : 'pause')} aria-label={t(paused ? 'play' : 'pause')} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-lift hover:bg-navy-tint">
+          <button type="button" onClick={() => setPaused(!paused)} title={t(paused ? 'play' : 'pause')} aria-label={t(paused ? 'play' : 'pause')} className="grid h-11 w-11 place-items-center rounded-full bg-card text-navy shadow-lift hover:bg-navy-tint">
             {paused ? <Play size={18} /> : <Pause size={18} />}
           </button>
         </div>
       )}
+      </div>
     </section>
   );
 }

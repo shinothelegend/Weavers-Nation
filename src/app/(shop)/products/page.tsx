@@ -28,7 +28,7 @@ export default async function Products({ searchParams }: { searchParams: Params 
         {[{ slug: '', name: t('allPieces'), count: 1, id: 'all' }, ...cats].filter((c) => c.count > 0).map((c) => {
           const on = c.slug ? picked.includes(c.slug) : !picked.length;
           return (
-            <Link key={c.id} scroll={false} href={withParams('/products', q, { category: c.slug || null })} aria-current={on ? 'true' : undefined} className={`group flex min-h-[72px] shrink-0 snap-start items-center gap-2 rounded-full pr-6 font-bold leading-tight transition-colors duration-300 lg:h-[148px] lg:flex-col lg:justify-end lg:gap-1 lg:rounded-[26px] lg:px-2 lg:pb-4 lg:text-center ${c.slug ? 'pl-3' : 'pl-6'} ${on ? 'bg-navy text-white' : 'bg-navy-tint text-navy hover:bg-saffron-light'}`}>
+            <Link key={c.id} scroll={false} href={withParams('/products', q, { category: c.slug || null })} aria-current={on ? 'true' : undefined} className={`group flex min-h-[72px] shrink-0 snap-start items-center gap-2 rounded-full pr-6 font-bold leading-tight transition-colors duration-300 lg:h-[148px] lg:flex-col lg:justify-end lg:gap-1 lg:rounded-[26px] lg:px-2 lg:pb-4 lg:text-center ${c.slug ? 'pl-3' : 'pl-6'} ${on ? 'bg-pick text-pick-ink' : 'bg-navy-tint text-navy hover:bg-saffron-light'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={ART.has(c.slug) ? `/art/cloth/${c.slug}.webp` : '/art/bag.webp'} alt="" width={800} height={600} className={`-my-3 h-[70px] w-[84px] object-contain transition-transform duration-300 ease-out group-hover:-translate-y-1 lg:my-0 lg:h-[88px] lg:w-[84%] `} />
               {t.cat(c)}

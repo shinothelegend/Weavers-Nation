@@ -12,7 +12,7 @@ export function ProductCard({ p, t, eager, sizes = '(min-width:1280px) 300px, (m
           <div data-piece className={`overflow-hidden rounded-card ${p.availability ? '' : 'opacity-60'}`}>
             <Photo imgClass="transition-transform duration-700 ease-out group-hover:scale-[1.04]" src={p.image} alt={p.imageAlt} sizes={sizes} eager={eager} className="aspect-[4/5] rounded-card" />
           </div>
-          {!p.availability && <span className="absolute left-2.5 top-2.5 rounded-full bg-white px-3 py-1 text-[.9rem] font-bold text-sindoor">{t('soldOut')}</span>}
+          {!p.availability && <span className="absolute left-2.5 top-2.5 rounded-full bg-card px-3 py-1 text-[.9rem] font-bold text-sindoor">{t('soldOut')}</span>}
         </div>
         <p className="mt-3 text-[.95rem] text-navy-soft">{[p.category && t.cat(p.category), p.weaver?.location?.split(',')[0]].filter(Boolean).join(' · ')}</p>
         <h3 className="mt-0.5 line-clamp-2 font-semibold leading-snug text-navy sm:text-[1.12rem]">{p.name}</h3>

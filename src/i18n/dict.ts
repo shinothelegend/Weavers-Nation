@@ -24,6 +24,8 @@ const D = {
   heroMeet: ['Meet the weavers', 'बुनकरों से मिलें', 'నేతన్నలను కలవండి'],
   pause: ['Pause the loom', 'करघा रोकें', 'మగ్గం ఆపండి'],
   play: ['Run the loom', 'करघा चलाएँ', 'మగ్గం నడపండి'],
+  spin: ['Spin the charkha', 'चरखा घुमाएँ', 'రాట్నం తిప్పండి'],
+  darkMode: ['Dark mode', 'डार्क मोड', 'డార్క్ మోడ్'],
   rainOn: ['Let it rain', 'बारिश लाएँ', 'వాన కురిపించండి'],
   rainOff: ['Stop the rain', 'बारिश रोकें', 'వాన ఆపండి'],
   newPieces: ['Fresh off the loom', 'करघे से अभी उतरे', 'మగ్గం నుంచి కొత్తగా'],

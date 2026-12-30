@@ -74,7 +74,7 @@ void main(){
 
 export const GLASS = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D scene; uniform float clock; uniform vec4 seasonMix;
+uniform sampler2D scene; uniform float clock, night; uniform vec4 seasonMix;
 in vec2 uv; out vec4 o;
 ${LENS}
 ${WATER}
@@ -86,7 +86,7 @@ void main(){
   c=mix(c,texture(scene,refl).rgb,rim);
   /* slot 0 is saffron glass, slot 2 is clear glass; the veil keeps the DOM label readable */
   c=mix(c,vec3(1.,.60,.17),max(face,0.)*.76);
-  c=mix(c,vec3(1.),max(-face,0.)*.74);
+  c=mix(c,mix(vec3(1.),vec3(.07,.075,.25),night),max(-face,0.)*.74);
   c=c*(1.-light.y)+light.x;
   glassShower(uv*glassViewport,c);
   o=vec4(c,1.);

@@ -14,10 +14,13 @@ SAFF, WHITE, GREEN, NAVY, WOOD, BRASS = '#F47C13', '#F8F1E2', '#0E7A35', '#17196
 
 
 def lac(hexv, rough=.22):
+    name = 'lac' + hexv + str(rough)
+    if name in bpy.data.materials: return bpy.data.materials[name]
     m = R.simple_mat(hexv, R.srgb(hexv), rough)
     b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     b.inputs['Coat Weight'].default_value = .7
     b.inputs['Coat Roughness'].default_value = .08
+    m.name = name
     return m
 
 
@@ -86,7 +89,7 @@ def thread(pts, r, hexv):
     cu = bpy.data.curves.new('t', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 3
     sp = cu.splines.new('NURBS'); sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = 4
     for p, c in zip(sp.points, pts): p.co = (*c, 1)
-    cu.materials.append(R.simple_mat('th', R.srgb(hexv), .7))
+    cu.materials.append(bpy.data.materials.get('th' + hexv) or R.simple_mat('th' + hexv, R.srgb(hexv), .7))
     o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o)
     return o
 
@@ -148,33 +151,143 @@ def shuttle():
     return s
 
 
-def charkha():
-    s = stage()
-    r = .62
-    for y in (-.09, .09):
-        torus((0, y, .74), r, .030, lac(SAFF)); torus((0, y, .74), r * .60, .011, lac(WHITE))
-        torus((0, y, .74), .115, .02, lac(GREEN))
-        for i in range(24):
-            a = 2 * math.pi * i / 24
-            cyl((.1 * math.cos(a), y, .74 + .1 * math.sin(a)), (r * math.cos(a), y, .74 + r * math.sin(a)), .011, lac(NAVY if i % 2 == 0 else WHITE), v=20)
-    for i in range(24):
-        a = 2 * math.pi * (i + .5) / 24
-        cyl((r * math.cos(a), -.09, .74 + r * math.sin(a)), (r * math.cos(a), .09, .74 + r * math.sin(a)), .010, lac(WHITE), v=16)
-    cyl((0, -.24, .74), (0, .24, .74), .045, lac(NAVY)); ball((0, -.25, .74), .062, lac(SAFF)); ball((0, .25, .74), .062, lac(SAFF))
-    for y in (-.185, .185):
-        lathe([(.052, 0), (.05, .10), (.032, .14), (.052, .19), (.040, .30), (.030, .46), (.05, .56), (.030, .60), (.045, .72), (.052, .80), (.0001, .84)], lac(GREEN), (0, y, .0))
-    box((.42, 0, -.03), (1.72, .16, .08), wood('#A5642B'))
-    for x in (-.36, 1.18): box((x, 0, -.06), (.13, .66, .08), lac(SAFF))
-    for y in (-.13, .13): lathe([(.036, 0), (.03, .10), (.022, .16), (.036, .22), (.024, .30), (.034, .38), (.0001, .42)], lac(GREEN), (1.14, y, .0))
-    cyl((1.14, -.22, .31), (1.14, .20, .31), .012, R.simple_mat('b', R.srgb(BRASS), .2, 1)); torus((1.14, 0, .31), .04, .016, lac(NAVY))
-    wound(.022, .066, -.20, -.05, WHITE, (1.14, -.03, .31), (-math.pi / 2, 0, 0), 20, .004)
-    dy, R1, r1 = 0, r + .03, .042
-    d = math.hypot(1.14, .74 - .31); base = math.atan2(.31 - .74, 1.14); al = math.acos((R1 - r1) / d)
+CW, CH, HUB, SPOKES = 1320, 1020, (0, 0, .88), 8
+
+
+def plank(x0, x1, w0, w1, t, m, bevel=.006):
+    """A slat along X that widens from w0 to w1, so the grain runs down its length."""
+    V = [(x, sy * t / 2, sz * w / 2) for x, w in ((x0, w0), (x1, w1)) for sy, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    F = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    me = bpy.data.meshes.new('p'); me.from_pydata(V, [], F); me.update()
+    o = bpy.data.objects.new('p', me); bpy.context.collection.objects.link(o)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    return done(o, m, bevel, False)
+
+
+def charkha(turn=0.0):
+    """Box-frame spinning wheel: crossed slats, a corded rim, a drive cord and a spindle of saffron yarn. turn is in degrees."""
+    s = stage(CW, CH)
+    # EEVEE: light on the GPU, and 36 wheel frames take a minute.
+    s.render.engine = 'BLENDER_EEVEE'
+    s.eevee.taa_render_samples = 40; s.eevee.use_raytracing = False; s.eevee.use_shadows = True
+    s.eevee.shadow_ray_count = 1; s.eevee.shadow_step_count = 6; s.eevee.shadow_pool_size = '128'
+    honey, teak, dark = wood('#BD7430'), wood('#9C5823'), wood('#713A16')
+    brass = R.simple_mat('brass', R.srgb(BRASS), .2, 1)
+    hx, _, hz = HUB
+    pivot = bpy.data.objects.new('pivot', None); pivot.location = HUB; bpy.context.collection.objects.link(pivot)
+    spin = []
+    rim = .70
+    for y, off, m, tip in ((-.105, 0, honey, SAFF), (.105, .5, dark, GREEN)):
+        for k in range(SPOKES):
+            a = 2 * math.pi * (k + off) / SPOKES
+            for o in (plank(.03, rim, .058, .098, .026, m), plank(rim - .115, rim - .078, .0985, .1005, .030, lac(tip), .002)):
+                o.location = (0, y, 0); o.rotation_euler = (0, -a, 0); spin.append(o)
+        side = -1 if y < 0 else 1
+        spin.append(cyl((0, y - .024, 0), (0, y + .024, 0), .125, teak)); spin.append(torus((0, y + side * .026, 0), .098, .010, lac(NAVY)))
+        for k in range(SPOKES):
+            a = 2 * math.pi * (k + .5) / SPOKES
+            spin.append(ball((.066 * math.cos(a), y + side * .026, .066 * math.sin(a)), .011, brass))
+    # The rim is cord, laced between front and back slat tips.
+    tipR = rim - .03
+    def at(k, y, r=tipR): a = 2 * math.pi * k / SPOKES; return (r * math.cos(a), y, r * math.sin(a))
+    for k in range(SPOKES):
+        for q in (k - .5, k + .5): spin.append(thread([at(k, -.105), at(q, .105)], .0068, '#EAD3A0'))
+        spin.append(thread([at(k, -.119), at(k + 1, -.119)], .0055, '#EAD3A0')); spin.append(thread([at(k + .5, .119), at(k + 1.5, .119)], .0055, '#EAD3A0'))
+    for o in spin: o.parent = pivot
+    pivot.rotation_euler = (0, math.radians(turn), 0)
+    # Axle and its two uprights
+    cyl((hx, -.31, hz), (hx, .31, hz), .030, brass); ball((hx, -.318, hz), .046, brass, (1, .55, 1)); torus((hx, -.301, hz), .052, .009, dark)
+    def post(x, y, h, w, d, m, round_top):
+        n = 20; pr = [(-w / 2, 0), (w / 2, 0)]
+        pr += [(w / 2 * math.cos(t), h - w / 2 + w / 2 * math.sin(t)) for t in np.linspace(0, math.pi, n)] if round_top else [(w / 2, h), (-w / 2, h)]
+        bm = bmesh.new(); vs = [bm.verts.new((z, px, 0)) for px, z in pr]; f = bm.faces.new(vs)
+        ex = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, d))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new('post'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('post', me); bpy.context.collection.objects.link(o)
+        from mathutils import Matrix   # local X is up, so the grain climbs the post
+        o.matrix_world = Matrix(((0, 1, 0, x), (0, 0, 1, y - d / 2), (1, 0, 0, .15), (0, 0, 0, 1)))
+        return done(o, m, .008, False)
+    def bands(x, y, z, w, d):
+        for i, c in enumerate((SAFF, WHITE, GREEN)): box((x, y, z - i * .021), (w + .006, d + .006, .017), lac(c), .003)
+    for y in (-.25, .25): post(hx, y, hz + .02, .135, .075, honey if y < 0 else teak, False); bands(hx, y, .44, .135, .075)
+    # Long plank, cross feet
+    box(((1.62) / 2 - .06, 0, .105), (1.80, .20, .09), teak, .010)
+    for x in (0, 1.50): 
+        o = plank(-.45, .45, .10, .10, .19, honey, .010); o.rotation_euler = (0, 0, math.pi / 2); o.location = (x, 0, .05 if x == 0 else .05)
+        for y in (-.40, .40): cyl((x, y, .098), (x, y, .106), .022, brass)
+    box((hx, 0, .15), (.19, .62, .02), dark, .004); box((1.50, 0, .15), (.19, .46, .02), dark, .004)
+    # Spindle between two round-topped uprights
+    sx, sz = 1.50, .46
+    for y in (-.13, .13): post(sx, y, .43, .098, .06, honey if y < 0 else teak, True); bands(sx, y, .30, .098, .06)
+    cyl((sx, -.47, sz), (sx, .20, sz), .010, brass, .010); cyl((sx, -.52, sz), (sx, -.47, sz), .0015, brass, .010)
+    lathe([(.0001, -.035), (.05, -.035), (.052, -.028), (.034, 0), (.052, .028), (.05, .035), (.0001, .035)], lac(NAVY), (sx, 0, sz), (math.pi / 2, 0, 0))
+    torus((sx, -.178, sz), .060, .012, dark).scale = (1, 1, 1)
+    wound(.024, .078, -.44, -.205, SAFF, (sx, 0, sz), (-math.pi / 2, 0, 0), 30, .005)
+    # Drive cord from rim to spindle
+    R1, r1 = rim - .012, .036
+    d = math.hypot(sx - hx, hz - sz); base = math.atan2(sz - hz, sx - hx); al = math.acos((R1 - r1) / d)
     for sg in (1, -1):
         a = base + sg * al
-        thread([(R1 * math.cos(a), 0, .74 + R1 * math.sin(a)), (1.14 + r1 * math.cos(a), 0, .31 + r1 * math.sin(a))], .006, '#F3E3BE')
-    key((.35, 0, .6), 1.1)
-    R.camera(s, (-1.75, -4.9, 2.05), (.33, 0, .62), 88)
+        thread([(hx + R1 * math.cos(a), 0, hz + R1 * math.sin(a)), (sx + r1 * math.cos(a), 0, sz + r1 * math.sin(a))], .0068, '#EAD3A0')
+    R.area((-2.6, -3.0, 3.6), (.6, 0, .5), 1.8, 250, (1, .95, .87)); R.area((3.2, -2.4, 1.8), (.6, 0, .6), 2.6, 70, (.9, .95, 1)); R.area((.8, 2.8, 2.6), (.6, 0, .6), 1.6, 120, (1, .88, .74))
+    R.camera(s, (-1.15, -7.4, 2.45), (.52, 0, .735), 97)
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    from mathutils import Vector
+    bpy.context.view_layer.update()
+    P = lambda v: tuple(round(c, 4) for c in (lambda q: (q.x, 1 - q.y))(wc(s, s.camera, Vector(v))))
+    ring = [P((hx + r_ * math.cos(t), y, hz + r_ * math.sin(t))) for t in np.linspace(0, 6.3, 60) for y in (-.13, .13) for r_ in (rim + .02,)]
+    print('TIP', P((sx, -.52, sz)), 'HUB', P((hx, -.32, hz)), 'WHEEL', min(p[0] for p in ring), min(p[1] for p in ring), max(p[0] for p in ring), max(p[1] for p in ring), flush=True)
+    return s
+
+
+def toran():
+    """Marigold and mango-leaf garland, hung over doorways."""
+    import random
+    from mathutils import Matrix, Vector
+    rnd = random.Random(4)
+    s = stage(1500, 560)
+    s.render.engine = 'BLENDER_EEVEE'; s.eevee.taa_render_samples = 48; s.eevee.use_raytracing = True
+    def petal_ball(name, hexv):
+        bm = bmesh.new()
+        for ring, (r, tilt, n, size) in enumerate(((.050, .05, 13, .034), (.044, .45, 12, .033), (.034, .85, 10, .030), (.022, 1.2, 7, .026), (.006, 1.5, 4, .022))):
+            for k in range(n):
+                a = 2 * math.pi * (k + ring * .5) / n + rnd.uniform(-.12, .12)
+                for sgn in ((1, -1) if ring < 3 else (1,)):
+                    m = Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((r * math.cos(tilt * .3), 0, sgn * r * math.sin(tilt) * .9)) @ Matrix.Rotation(-tilt * sgn, 4, 'Y') @ Matrix.Diagonal((size * .8, size, size * .30, 1))
+                    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1, matrix=m)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        me.materials.append(R.simple_mat(name, R.srgb(hexv), .62))
+        for q in me.polygons: q.use_smooth = True
+        return me
+    kinds = [petal_ball('mari-o', '#F27A12'), petal_ball('mari-y', '#FFB81F')]
+    V, F, n = [], [], 12
+    for i in range(n + 1):
+        t = i / n; w = .052 * math.sin(math.pi * t ** .8) + .001
+        for sx in (-1, 0, 1): V.append((sx * w, -.012 * (1 - abs(sx)) - .03 * math.sin(t * 3), -t * .30))
+    for i in range(n):
+        for j in (0, 1): F.append((i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3))
+    leaf = bpy.data.meshes.new('leaf'); leaf.from_pydata(V, [], F); leaf.materials.append(lac('#1E7A3A', .4))
+    for q in leaf.polygons: q.use_smooth = True
+    def put(me, loc, rot, sc=1.0):
+        o = bpy.data.objects.new('t', me); o.location, o.rotation_euler, o.scale = loc, rot, (sc,) * 3
+        bpy.context.collection.objects.link(o)
+        if me is leaf: o.modifiers.new('s', 'SOLIDIFY').thickness = .006
+    W2, bays = 1.62, 4
+    for b in range(bays):
+        x0, x1 = -W2 + 2 * W2 * b / bays, -W2 + 2 * W2 * (b + 1) / bays
+        m = 9
+        for k in range(m):
+            t = (k + .5) / m; x = x0 + (x1 - x0) * t; z = -.30 * (1 - (2 * t - 1) ** 2)
+            put(kinds[k % 2], (x, 0, z), (math.pi / 2 + rnd.uniform(-.3, .3), rnd.uniform(0, 6), rnd.uniform(-.3, .3)))
+    for b in range(bays + 1):
+        x = -W2 + 2 * W2 * b / bays; drop = 6 if b % 2 == 0 else 5
+        for k in range(drop): put(kinds[(k + b) % 2], (x, -.05, -.02 - k * .082), (math.pi / 2 + rnd.uniform(-.3, .3), rnd.uniform(0, 6), 0), .98)
+        for a in (-.42, 0, .42): put(leaf, (x + a * .06, -.05 + abs(a) * .03, -.02 - drop * .082 + .035), (0, -a, 0), .92)
+    for b in range(bays):
+        x = -W2 + 2 * W2 * (b + .5) / bays
+        for a in (-.5, 0, .5): put(leaf, (x + a * .07, -.02, -.335), (0, -a, 0), .72)
+    R.area((-1.6, -3, 2.0), (0, 0, -.3), 1.6, 170, (1, .95, .87)); R.area((2.4, -2, .6), (0, 0, -.3), 2, 45, (.9, .95, 1)); R.area((0, 1.6, 1.6), (0, 0, -.3), 1.6, 70, (1, .85, .6))
+    R.camera(s, (0, -8.4, -.36), (0, 0, -.36), 100)
     return s
 
 
@@ -257,6 +370,25 @@ def loom():
     return s
 
 
+def spin(frames=36, box_=(0, 0, 1, 1), batch=9):
+    """One slat step of the wheel (it looks the same every 45 degrees), cropped to the wheel. Same camera and light as the still.
+    Finished frames are skipped, so run it again to carry on; a small batch keeps GPU memory free."""
+    s = charkha()   # build once, then only turn the wheel
+    s.render.resolution_percentage = 80
+    todo = [f for f in range(frames) if not os.path.exists(os.path.join(OUT, 'spin', f'{f:02d}.png'))]
+    for f in todo[:batch]:
+        bpy.data.objects['pivot'].rotation_euler = (0, math.radians(360 / SPOKES * f / frames), 0)
+        s.render.use_border = s.render.use_crop_to_border = True
+        s.render.border_min_x, s.render.border_max_x = box_[0], box_[2]
+        s.render.border_min_y, s.render.border_max_y = 1 - box_[3], 1 - box_[1]
+        s.render.image_settings.file_format = 'PNG'
+        s.render.filepath = os.path.join(OUT, 'spin', '_now.png')
+        bpy.ops.render.render(write_still=True)
+        os.replace(s.render.filepath, os.path.join(OUT, 'spin', f'{f:02d}.png'))
+
+
+if want[:1] == ['spin']:
+    spin(int(want[1]), tuple(float(v) for v in want[2:6])); sys.exit()
 for name in want or ['shuttle', 'charkha', 'spools', 'bag', 'loom']:
     s = globals()[name]()
     s.render.filepath = os.path.join(OUT, name + '.webp')

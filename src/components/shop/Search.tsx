@@ -42,7 +42,7 @@ export function SearchSheet({ open, onClose }: { open: boolean; onClose: () => v
       <div className="wrap pb-8 pt-4">
         <form role="search" onSubmit={(e) => { e.preventDefault(); go(q); }} className="flex items-center gap-3 border-b-2 border-navy">
           <Icon className="shrink-0 text-navy" size={24} />
-          <input ref={input} type="search" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} aria-label={t('search')} placeholder={t('searchHint')} className="min-h-[60px] w-full min-w-0 bg-transparent text-[1.25rem] outline-none placeholder:text-[#565A8C] sm:text-[1.6rem] [&::-webkit-search-cancel-button]:hidden" />
+          <input ref={input} type="search" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} aria-label={t('search')} placeholder={t('searchHint')} className="min-h-[60px] w-full min-w-0 bg-transparent text-[1.25rem] outline-none placeholder:text-navy-soft sm:text-[1.6rem] [&::-webkit-search-cancel-button]:hidden" />
           <button type="button" onClick={onClose} aria-label={t('close')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-navy-tint"><X size={22} /></button>
         </form>
         <div className="h-[3px]">{state === 'busy' && <div className="thread-bar" />}</div>

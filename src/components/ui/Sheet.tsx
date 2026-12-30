@@ -15,19 +15,22 @@ export function Sheet({ open, onClose, side = 'right', label, children }: { open
   const [mounted, setMounted] = useState(false);
   const still = useReducedMotion();
   useEffect(() => {
-    if (open) { setMounted(true); ref.current?.showModal(); document.documentElement.style.overflow = 'hidden'; }
-    else document.documentElement.style.overflow = '';
-    return () => { document.documentElement.style.overflow = ''; };
+    if (!open) return;
+    // Swap the scrollbar for equal padding, so the shade reaches the window edge and nothing behind it moves.
+    const root = document.documentElement, bar = innerWidth - root.clientWidth;
+    root.style.overflow = 'hidden'; document.body.style.paddingRight = bar ? `${bar}px` : '';
+    setMounted(true); ref.current?.showModal();
+    return () => { root.style.overflow = ''; document.body.style.paddingRight = ''; };
   }, [open]);
   const gone = () => { if (!open) { ref.current?.close(); setMounted(false); } };
   return (
     <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-transparent">
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-body backdrop:bg-transparent">
       {mounted && (
         <motion.div className="flex h-full w-full overflow-hidden" initial={{ backgroundColor: 'rgba(14,15,69,0)' }} animate={{ backgroundColor: open ? 'rgba(14,15,69,.55)' : 'rgba(14,15,69,0)' }}
           onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
           <motion.div initial={still ? false : FROM[side]} animate={open ? { x: 0, y: 0 } : FROM[side]} transition={{ duration: still ? 0 : 0.38, ease: [0.22, 1, 0.3, 1] }} onAnimationComplete={gone}
-            className={`flex flex-col overflow-y-auto overscroll-contain bg-white ${PLACE[side]}`}>
+            className={`flex flex-col overflow-y-auto overscroll-contain bg-card ${PLACE[side]}`}>
             {children}
           </motion.div>
         </motion.div>

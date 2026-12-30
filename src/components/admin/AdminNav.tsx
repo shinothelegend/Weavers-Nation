@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ExternalLink, LayoutDashboard, LogOut, Shirt, Sparkles, Tags, Users } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
+import { ThemeButton } from '@/components/ui/Theme';
 import { call } from './api';
 
 const LINKS = [['/admin', 'Dashboard', LayoutDashboard], ['/admin/weavers', 'Weavers', Users], ['/admin/designers', 'Designers', Sparkles], ['/admin/products', 'Products', Shirt], ['/admin/categories', 'Categories', Tags]] as const;
@@ -19,6 +20,7 @@ export function AdminNav({ email }: { email: string }) {
           return <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`${item} ${on ? 'bg-saffron text-ink' : 'hover:bg-white/10'}`}><Icon size={20} />{label}</Link>;
         })}
         <a href="/" target="_blank" className={`${item} hover:bg-white/10 lg:mt-auto`}><ExternalLink size={20} />Open shop</a>
+        <ThemeButton label="Dark mode" className={`${item} text-left hover:bg-white/10`} />
         <button type="button" onClick={async () => { await call('logout', { method: 'POST' }).catch(() => {}); location.assign('/admin/login'); }} className={`${item} text-left hover:bg-white/10`}><LogOut size={20} />Sign out</button>
         <p className="hidden truncate px-4 pb-6 pt-2 text-[.9rem] text-[#c9cbe8] lg:block" title={email}>{email}</p>
       </nav>

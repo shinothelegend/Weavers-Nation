@@ -24,7 +24,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string }
       </div>
       <div className="mt-3 flex gap-3 lg:order-first lg:mt-0 lg:flex-col">
         {images.length > 1 && images.map((m, i) => (
-          <button key={m.url} type="button" onClick={() => pick(i)} aria-label={m.alt} aria-pressed={i === at} className={`w-[68px] rounded-[10px] p-[3px] lg:w-full ${i === at ? 'shadow-[0_0_0_2.5px_#17196b]' : 'opacity-80 hover:opacity-100'}`}><Photo src={m.url} alt="" sizes="84px" className="aspect-[4/5] rounded-[7px]" /></button>
+          <button key={m.url} type="button" onClick={() => pick(i)} aria-label={m.alt} aria-pressed={i === at} className={`w-[68px] rounded-[10px] p-[3px] lg:w-full ${i === at ? 'shadow-[0_0_0_2.5px_rgb(var(--navy))]' : 'opacity-80 hover:opacity-100'}`}><Photo src={m.url} alt="" sizes="84px" className="aspect-[4/5] rounded-[7px]" /></button>
         ))}
       </div>
       <div ref={big} onPointerMove={zoom} className="group relative hidden cursor-zoom-in lg:block">
@@ -71,7 +71,7 @@ export function Buy({ p }: { p: ProductDetailView }) {
   );
   return (
     <div>
-      <p className="tnum mt-4 text-[2rem] font-bold leading-none text-ink" data-testid="price">{from && <span className="mr-2 text-[1.1rem] font-semibold text-navy-soft">{t('from')}</span>}{formatPrice(from ? Math.min(...prices) : price, p.currencyCode)}</p>
+      <p className="tnum mt-4 text-[2rem] font-bold leading-none text-navy" data-testid="price">{from && <span className="mr-2 text-[1.1rem] font-semibold text-navy-soft">{t('from')}</span>}{formatPrice(from ? Math.min(...prices) : price, p.currencyCode)}</p>
       <p className={`mt-3 flex items-center gap-2 font-semibold ${p.availability ? 'text-leaf' : 'text-sindoor'}`}><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${p.availability ? 'bg-leaf' : 'bg-sindoor'}`} />{t(p.availability ? 'inStock' : 'soldOut')}</p>
       {options.length > 0 && (
         <div ref={box} className="mt-6 space-y-5">
@@ -79,7 +79,7 @@ export function Buy({ p }: { p: ProductDetailView }) {
             <fieldset key={o.name}><legend className="mb-2.5 font-bold text-navy">{LABEL[o.name]?.[lang] || o.name[0].toUpperCase() + o.name.slice(1)}</legend>
               <div className="flex flex-wrap gap-2.5">{o.values.map((v) => {
                 const can = p.availability && canChoose(p.variants, choice, o.name, v), on = choice[o.name] === v;
-                return <label key={v} className={`relative inline-flex min-h-[48px] items-center rounded-full px-5 font-semibold transition-colors focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-navy ${on ? 'bg-navy text-white' : can ? 'cursor-pointer bg-white text-navy shadow-[inset_0_0_0_1.5px_#8587ab] hover:shadow-[inset_0_0_0_2px_#17196b]' : 'cursor-not-allowed bg-[#f3f3f8] text-[#565A8C] line-through'}`}>
+                return <label key={v} className={`relative inline-flex min-h-[48px] items-center rounded-full px-5 font-semibold transition-colors focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-navy ${on ? 'bg-pick text-pick-ink' : can ? 'cursor-pointer bg-card text-navy shadow-[inset_0_0_0_1.5px_rgb(var(--edge))] hover:shadow-[inset_0_0_0_2px_rgb(var(--navy))]' : 'cursor-not-allowed bg-navy-tint text-navy-soft line-through'}`}>
                   <input type="radio" name={o.name} value={v} checked={on} disabled={!can} onChange={() => setChoice((c) => ({ ...c, [o.name]: v }))} className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed" />{v}</label>;
               })}</div>
             </fieldset>
@@ -88,7 +88,7 @@ export function Buy({ p }: { p: ProductDetailView }) {
         </div>
       )}
       <div className="mt-7 flex items-center gap-4">{p.availability && <QtyStepper value={qty} onChange={setQty} max={max} name={p.name} />}<div className="hidden flex-1 lg:flex">{button('add-to-cart')}</div></div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-bar lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 bg-card px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-bar lg:hidden">
         <Link href="/products" aria-label={t('allPieces')} className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-navy-tint text-navy"><ArrowLeft size={21} /></Link>{button('add-to-cart-mobile')}
       </div>
     </div>

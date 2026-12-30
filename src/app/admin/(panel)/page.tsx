@@ -16,10 +16,10 @@ export default async function Dashboard() {
   const everyone = [...of(products, 'products'), ...of(weavers, 'weavers'), ...of(designers, 'designers')];
 
   const tiles = [
-    ['Products', m.totalProducts, split(products), '/admin/products', Shirt, 'bg-saffron-tint'],
-    ['Published products', m.publishedProducts, 'On the shop now', '/admin/products?status=PUBLISHED', BadgeCheck, 'bg-leaf-tint'],
-    ['Weavers', m.totalWeavers, split(weavers), '/admin/weavers', Users, 'bg-navy-tint'],
-    ['Designers', m.totalDesigners, split(designers), '/admin/designers', Sparkles, 'bg-khadi'],
+    ['Products', m.totalProducts, split(products), '/admin/products', Shirt, 'bg-tile-sand', '/art/cloth/sarees.webp'],
+    ['Published products', m.publishedProducts, `of ${m.totalProducts} on the shop`, '/admin/products?status=PUBLISHED', BadgeCheck, 'bg-tile-leaf', '/art/bag.webp'],
+    ['Weavers', m.totalWeavers, split(weavers), '/admin/weavers', Users, 'bg-tile-sky', '/art/charkha.webp'],
+    ['Designers', m.totalDesigners, split(designers), '/admin/designers', Sparkles, 'bg-tile-clay', '/art/spools.webp'],
   ] as const;
 
   const todo = [
@@ -30,7 +30,7 @@ export default async function Dashboard() {
   const recent = [...everyone].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 7);
   const bars = [...categories].sort((a, b) => (b.count || 0) - (a.count || 0));
   const most = Math.max(1, ...bars.map((c) => c.count || 0));
-  const card = 'rounded-[20px] border border-line bg-white';
+  const card = 'overflow-hidden rounded-[24px] border border-line bg-card';
 
   return (
     <>
@@ -43,11 +43,13 @@ export default async function Dashboard() {
       </div>
 
       <dl className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {tiles.map(([label, value, note, href, Icon, tint]) => (
-          <div key={label} className={`relative flex flex-col rounded-[20px] p-4 transition-shadow hover:shadow-lift sm:p-6 ${tint}`}>
-            <dt className="flex items-start justify-between gap-2 font-bold leading-snug text-navy"><Link href={href} className="after:absolute after:inset-0 after:rounded-[20px]">{label}</Link><Icon size={22} strokeWidth={2.2} className="shrink-0" aria-hidden="true" /></dt>
-            <dd data-testid={`metric-${label}`} className="mt-auto pt-5 font-display text-[2.9rem] leading-none text-navy sm:text-[3.4rem]">{value}</dd>
-            <dd className="mt-2 text-[.95rem]">{note}</dd>
+        {tiles.map(([label, value, note, href, Icon, tint, art]) => (
+          <div key={label} className={`group relative flex min-h-[190px] flex-col overflow-hidden rounded-[24px] p-4 transition-shadow hover:shadow-lift sm:min-h-[212px] sm:p-6 ${tint}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={art} alt="" width={400} height={400} className="pointer-events-none absolute right-1.5 bottom-1.5 hidden h-[62%] w-[54%] object-contain object-right transition-transform duration-500 ease-out group-hover:-translate-y-1.5 min-[480px]:block" />
+            <dt className="flex items-start justify-between gap-2 font-bold leading-snug text-navy"><Link href={href} className="after:absolute after:inset-0 after:z-10 after:rounded-[24px]">{label}</Link><Icon size={22} strokeWidth={2.2} className="shrink-0" aria-hidden="true" /></dt>
+            <dd data-testid={`metric-${label}`} className="relative mt-auto pt-5 font-display text-[2.9rem] leading-none text-navy sm:text-[3.4rem]">{value}</dd>
+            <dd className="relative mt-2 max-w-[62%] text-[.95rem] font-medium leading-snug text-navy max-[479px]:max-w-none">{note}</dd>
           </div>
         ))}
       </dl>
@@ -83,7 +85,7 @@ export default async function Dashboard() {
               {bars.map((c) => (
                 <li key={c.id}><Link href={`/admin/products?q=${encodeURIComponent(c.name)}`} className="block rounded-[10px] px-2 py-2 hover:bg-saffron-tint">
                   <span className="flex justify-between gap-3 text-[.98rem] font-semibold"><span className="truncate">{c.name}</span><span className="tnum">{c.count || 0}</span></span>
-                  <span aria-hidden="true" className="mt-1.5 block h-2 rounded-r-[4px] bg-navy forced-colors:bg-[CanvasText]" style={{ width: `${((c.count || 0) / most) * 100}%` }} />
+                  <span aria-hidden="true" className="mt-1.5 block h-2 rounded-r-[4px] bg-bar forced-colors:bg-[CanvasText]" style={{ width: `${((c.count || 0) / most) * 100}%` }} />
                 </Link></li>
               ))}
             </ul>
