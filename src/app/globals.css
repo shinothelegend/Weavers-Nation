@@ -1,0 +1,106 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Caveat:wght@600;700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-azure: #00A8FF;
+  --color-light-sky: #7ACBFF;
+  --color-pale-sky: #BFE6FF;
+  --color-white: #FFFFFF;
+  --color-ink: #000000;
+  --dither-pixel-size: 22px;
+  --dither-noise-scale: 0.0035;
+  --dither-strength: 0.18;
+}
+
+body {
+  background-color: #FAFCFF;
+  color: #000000;
+  font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Cursive Handwriting Write-on Keyframes - Zero Clipping with Generous Inset Margins */
+@keyframes cursive-write {
+  0% {
+    clip-path: inset(-30% 100% -30% -10%);
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-30% -10% -30% -10%);
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-cursive-line1 {
+  animation: cursive-write 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-cursive-line2 {
+  opacity: 0;
+  animation: cursive-write 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+}
+
+/* Mode Shift Celestial Gentle Bloom */
+@keyframes celestial-bloom {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+.animate-celestial-bloom {
+  animation: celestial-bloom 1.0s ease-out forwards;
+}
+
+/* Custom crisp scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EFF6FC;
+}
+::-webkit-scrollbar-thumb {
+  background: #BFE6FF;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #7ACBFF;
+}
+
+/* Universal button press and hover micro-interaction */
+button, a.btn, a[role="button"] {
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), 
+              box-shadow 0.25s ease, 
+              background-color 0.2s ease, 
+              color 0.2s ease, 
+              border-color 0.2s ease;
+}
+
+button:hover, a.btn:hover {
+  transform: translateY(-2px);
+}
+
+button:active, a.btn:active {
+  transform: scale(0.96) translateY(0);
+}
+
+/* Selection */
+::selection {
+  background-color: #BFE6FF;
+  color: #000000;
+}

@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# env and local data
+.env
+.env*.local
+data/
+
+# local AI agent tooling
+.agent/
+
+*.log
+.DS_Store
