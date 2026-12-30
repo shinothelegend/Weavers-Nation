@@ -193,10 +193,11 @@ def charkha(turn=0.0):
     for k in range(SPOKES):
         for q in (k - .5, k + .5): spin.append(thread([at(k, -.105), at(q, .105)], .0068, '#EAD3A0'))
         spin.append(thread([at(k, -.119), at(k + 1, -.119)], .0055, '#EAD3A0')); spin.append(thread([at(k + .5, .119), at(k + 1.5, .119)], .0055, '#EAD3A0'))
-    for o in spin: o.parent = pivot
+    for o in spin: o.parent = pivot; o['part'] = 'wheel'
     pivot.rotation_euler = (0, math.radians(turn), 0)
     # Axle and its two uprights
-    cyl((hx, -.31, hz), (hx, .31, hz), .030, brass); ball((hx, -.318, hz), .046, brass, (1, .55, 1)); torus((hx, -.301, hz), .052, .009, dark)
+    cyl((hx, -.12, hz), (hx, .31, hz), .030, brass)
+    front = [cyl((hx, -.31, hz), (hx, -.13, hz), .030, brass), ball((hx, -.318, hz), .046, brass, (1, .55, 1)), torus((hx, -.301, hz), .052, .009, dark)]
     def post(x, y, h, w, d, m, round_top):
         n = 20; pr = [(-w / 2, 0), (w / 2, 0)]
         pr += [(w / 2 * math.cos(t), h - w / 2 + w / 2 * math.sin(t)) for t in np.linspace(0, math.pi, n)] if round_top else [(w / 2, h), (-w / 2, h)]
@@ -208,8 +209,11 @@ def charkha(turn=0.0):
         o.matrix_world = Matrix(((0, 1, 0, x), (0, 0, 1, y - d / 2), (1, 0, 0, .15), (0, 0, 0, 1)))
         return done(o, m, .008, False)
     def bands(x, y, z, w, d):
-        for i, c in enumerate((SAFF, WHITE, GREEN)): box((x, y, z - i * .021), (w + .006, d + .006, .017), lac(c), .003)
-    for y in (-.25, .25): post(hx, y, hz + .02, .135, .075, honey if y < 0 else teak, False); bands(hx, y, .44, .135, .075)
+        return [box((x, y, z - i * .021), (w + .006, d + .006, .017), lac(c), .003) for i, c in enumerate((SAFF, WHITE, GREEN))]
+    for y in (-.25, .25):
+        made = [post(hx, y, hz + .02, .135, .075, honey if y < 0 else teak, False), *bands(hx, y, .44, .135, .075)]
+        if y < 0: front += made
+    for o in front: o['part'] = 'front'
     # Long plank, cross feet
     box(((1.62) / 2 - .06, 0, .105), (1.80, .20, .09), teak, .010)
     for x in (0, 1.50): 
@@ -236,6 +240,9 @@ def charkha(turn=0.0):
     bpy.context.view_layer.update()
     P = lambda v: tuple(round(c, 4) for c in (lambda q: (q.x, 1 - q.y))(wc(s, s.camera, Vector(v))))
     ring = [P((hx + r_ * math.cos(t), y, hz + r_ * math.sin(t))) for t in np.linspace(0, 6.3, 60) for y in (-.13, .13) for r_ in (rim + .02,)]
+    px = lambda v: Vector((P(v)[0] * CW, P(v)[1] * CH))
+    ex, ez = (px((hx + .35, 0, hz)) - px((hx - .35, 0, hz))) / .7, (px((hx, 0, hz + .35)) - px((hx, 0, hz - .35))) / .7
+    print('PLANE', 'hub', P((hx, 0, hz)), 'x', tuple(ex / ex.length), 'z', tuple(ez / ex.length), flush=True)
     print('TIP', P((sx, -.52, sz)), 'HUB', P((hx, -.32, hz)), 'WHEEL', min(p[0] for p in ring), min(p[1] for p in ring), max(p[0] for p in ring), max(p[1] for p in ring), flush=True)
     return s
 
@@ -370,25 +377,32 @@ def loom():
     return s
 
 
-def spin(frames=36, box_=(0, 0, 1, 1), batch=9):
-    """One slat step of the wheel (it looks the same every 45 degrees), cropped to the wheel. Same camera and light as the still.
-    Finished frames are skipped, so run it again to carry on; a small batch keeps GPU memory free."""
-    s = charkha()   # build once, then only turn the wheel
-    s.render.resolution_percentage = 80
-    todo = [f for f in range(frames) if not os.path.exists(os.path.join(OUT, 'spin', f'{f:02d}.png'))]
-    for f in todo[:batch]:
-        bpy.data.objects['pivot'].rotation_euler = (0, math.radians(360 / SPOKES * f / frames), 0)
-        s.render.use_border = s.render.use_crop_to_border = True
-        s.render.border_min_x, s.render.border_max_x = box_[0], box_[2]
-        s.render.border_min_y, s.render.border_max_y = 1 - box_[3], 1 - box_[1]
+def layers(frames, box_, batch=9):
+    """The site stacks three pictures: the stand without its wheel, the wheel alone, and the post in front of it.
+    The wheel looks the same every 45 degrees, so a few frames cover that step and the page turns each one the rest of the way.
+    Finished files are skipped, so run it again to carry on; a small batch keeps GPU memory free."""
+    s = charkha()
+    parts = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
+    def shoot(name, keep):
+        path = os.path.join(OUT, 'layers', name + '.png')
+        if os.path.exists(path): return 0
+        for o in parts: o.hide_render = not keep(o.get('part', 'stand'))
         s.render.image_settings.file_format = 'PNG'
-        s.render.filepath = os.path.join(OUT, 'spin', '_now.png')
-        bpy.ops.render.render(write_still=True)
-        os.replace(s.render.filepath, os.path.join(OUT, 'spin', f'{f:02d}.png'))
+        s.render.filepath = os.path.join(OUT, 'layers', '_now.png')
+        bpy.ops.render.render(write_still=True); os.replace(s.render.filepath, path)
+        return 1
+    n = shoot('stand', lambda k: k != 'wheel') + shoot('front', lambda k: k == 'front')
+    s.render.use_border = s.render.use_crop_to_border = True
+    s.render.border_min_x, s.render.border_max_x = box_[0], box_[2]
+    s.render.border_min_y, s.render.border_max_y = 1 - box_[3], 1 - box_[1]
+    for f in range(frames):
+        if n >= batch: break
+        bpy.data.objects['pivot'].rotation_euler = (0, math.radians(360 / SPOKES * f / frames), 0)
+        n += shoot(f'{f:02d}', lambda k: k == 'wheel')
 
 
-if want[:1] == ['spin']:
-    spin(int(want[1]), tuple(float(v) for v in want[2:6])); sys.exit()
+if want[:1] == ['layers']:
+    layers(int(want[1]), tuple(float(v) for v in want[2:6])); sys.exit()
 for name in want or ['shuttle', 'charkha', 'spools', 'bag', 'loom']:
     s = globals()[name]()
     s.render.filepath = os.path.join(OUT, name + '.webp')

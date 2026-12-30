@@ -46,7 +46,7 @@ erDiagram
 
 `components/loom` turns each phrase into a grid of thread crossings (`pattern.ts`). A shader draws those threads as cloth, warp and reed, and a second pass bends the picture through the glass buttons and optional rain. It draws only while something moves and only while on screen. Without WebGL2 the page shows a plain heading and buttons. With reduced motion on, the cloth is already finished and still.
 
-`Charkha.tsx` is the spinning wheel beside it. The wheel is 36 rendered frames of one slat step, played on a canvas, so the light stays still while the wood turns. The two share one `Link` object: the wheel's speed sets the loom's pace, and the loom reports where its cloth edge is so the yarn can reach it. Drag, tap or press the wheel to spin it.
+`Charkha.tsx` is the spinning wheel beside it. It is three layers: the stand, the wheel on a canvas, and the post in front. The wheel has 24 rendered pictures covering 45 degrees. Every screen refresh takes the nearest one and turns it the last degree or less in the wheel's own tilted plane, so motion runs at the full refresh rate while the light stays still. The two share one `Link` object: the wheel's speed sets the loom's pace, and the loom reports where its cloth edge is so the yarn can reach it. Drag, tap or press the wheel to spin it.
 
 ## Dark mode
 

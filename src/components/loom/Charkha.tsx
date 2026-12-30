@@ -6,42 +6,53 @@ import { useLang } from '@/i18n/client';
 export interface Link { spin: number; weaving: boolean; paused: boolean; fell: number; wake: () => void; spun: () => void }
 export const WEAVE = 46;                  // degrees a second at which the loom runs at its normal pace
 const IDLE = 15, PUSH = 300, FASTEST = 620;
-const FRAMES = 36, STEP = 45, COLS = 6;   // the wheel looks the same every 45 degrees, so 36 frames turn it for ever
-// Fractions of charkha.webp, printed by art/render_props.py
-const WHEEL = { w: 0.6213, h: 0.8599 }, TIP = { x: 0.9725, y: 0.686 }, HUB = { x: 0.3307, y: 0.4618 };
+const FRAMES = 24, COLS = 6, STEP = 45 / FRAMES;   // the wheel looks the same every 45 degrees, so 24 pictures cover it
+// Measured by art/render_props.py. TIP is a fraction of the whole picture, HUB a fraction of the wheel canvas.
+const TIP = { x: 0.9725, y: 0.686 }, HUB = { x: 0.4973, y: 0.4956 };
+// Where the wheel's own right (X) and up (Z) point on screen. A small turn of the wheel is I cos + K sin.
+const X = [0.99897, -0.04546], Z = [-0.01512, -0.98788], DET = X[0] * Z[1] - Z[0] * X[1];
+const K = [(-Z[0] * Z[1] - X[0] * X[1]) / DET, (Z[0] * Z[0] + X[0] * X[0]) / DET, (-Z[1] * Z[1] - X[1] * X[1]) / DET, (Z[1] * Z[0] + X[1] * X[0]) / DET];
 
 /**
- * The spinning wheel beside the loom. Its frames are 3D renders, so light stays put while the wheel turns.
+ * The spinning wheel beside the loom: a rendered stand, the wheel on a canvas, and the post in front of it.
+ * Each screen refresh takes the nearest wheel picture (at most 1 degree away) and turns it the rest of the way in the
+ * wheel's own tilted plane, so motion is as smooth as the screen allows while the light stays put.
  * Drag or tap to spin it; the yarn runs from its spindle to the cloth and the loom keeps pace.
  */
 export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; hero: RefObject<HTMLElement>; loom: RefObject<HTMLElement> }) {
   const { t } = useLang();
-  const btn = useRef<HTMLButtonElement>(null), cv = useRef<HTMLCanvasElement>(null), still = useRef<HTMLImageElement>(null);
+  const btn = useRef<HTMLButtonElement>(null), cv = useRef<HTMLCanvasElement>(null), scene = useRef<HTMLDivElement>(null);
   const yarn = useRef<SVGPathElement>(null), twist = useRef<SVGPathElement>(null), svg = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const b = btn.current!, c = cv.current!, base = still.current!, g = c.getContext('2d')!, L = link.current;
+    const b = btn.current!, c = cv.current!, box_ = scene.current!, g = c.getContext('2d')!, L = link.current;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sheet = new Image(); let ready = false;
-    let turn = 0, shown = -1, last = 0, raf = 0, seen = true, dead = false, clock = 0;
+    let sheet: ImageBitmap | null = null; const load = new AbortController();
+    let turn = 0, shown = NaN, last = 0, raf = 0, seen = true, dead = false, clock = 0;
     let held: { a: number; at: number; moved: number } | null = null, skipClick = false;
-    let box = { W: 0, H: 0, tipX: 0, tipY: 0, endX: 0, loomTop: 0, side: true };
+    let box = { left: 0, tipX: 0, tipY: 0, endX: 0, loomTop: 0, side: true };
 
     const measure = () => {
-      const h = hero.current!.getBoundingClientRect(), r = c.getBoundingClientRect(), l = loom.current!.getBoundingClientRect();
-      const k = Math.min(devicePixelRatio || 1, 2), W = Math.round(r.width * k), H = Math.round(r.height * k);
-      if (W !== c.width || H !== c.height) { c.width = W; c.height = H; shown = -1; if (ready) g.drawImage(base, 0, 0, W, H); }
+      const h = hero.current!.getBoundingClientRect(), r = box_.getBoundingClientRect(), w = c.getBoundingClientRect(), l = loom.current!.getBoundingClientRect();
+      const k = Math.min(devicePixelRatio || 1, 2), W = Math.round(w.width * k), H = Math.round(w.height * k);
+      if (W !== c.width || H !== c.height) { c.width = W; c.height = H; g.imageSmoothingQuality = 'high'; shown = NaN; }
       const side = l.left > r.left + 40;
-      box = { W, H, tipX: r.left - h.left + r.width * TIP.x, tipY: r.top - h.top + r.height * TIP.y, endX: side ? l.left - h.left + 5 : l.right - h.left - 5, loomTop: l.top - h.top, side };
-      svg.current!.setAttribute('viewBox', `0 0 ${h.width} ${h.height}`);
+      const tipX = r.left - h.left + r.width * TIP.x, endX = side ? l.left - h.left + 5 : l.right - h.left - 5;
+      // Only the strip the yarn crosses is repainted, not the whole hero.
+      const left = Math.floor(Math.min(tipX, endX) - 14), wide = Math.ceil(Math.abs(tipX - endX) + 28);
+      box = { left, tipX, tipY: r.top - h.top + r.height * TIP.y, endX, loomTop: l.top - h.top, side };
+      Object.assign(svg.current!.style, { left: `${left}px`, width: `${wide}px` });
+      svg.current!.setAttribute('viewBox', `${left} 0 ${wide} ${h.height}`);
     };
     const draw = () => {
-      if (ready) {
-        const f = Math.floor((((turn % STEP) + STEP) % STEP) / STEP * FRAMES) % FRAMES;
-        if (f !== shown) {
-          const w = Math.round(box.W * WHEEL.w), h = Math.round(box.H * WHEEL.h), s = sheet.width / COLS, sh = sheet.height / COLS;
-          g.clearRect(0, 0, w, h); g.drawImage(sheet, (f % COLS) * s, Math.floor(f / COLS) * sh, s, sh, 0, 0, w, h); shown = f;
-        }
+      if (sheet && turn !== shown) {
+        const near = Math.round(turn / STEP), rest = ((turn - near * STEP) * Math.PI) / 180, cos = Math.cos(rest), sin = Math.sin(rest);
+        const W = c.width, H = c.height, hx = W * HUB.x, hy = H * HUB.y;
+        const a = cos + K[0] * sin, c_ = K[1] * sin, b_ = K[2] * sin, d_ = cos + K[3] * sin;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+        g.setTransform(a, b_, c_, d_, hx - a * hx - c_ * hy, hy - b_ * hx - d_ * hy);
+        const f = ((near % FRAMES) + FRAMES) % FRAMES, sw = sheet.width / COLS, sh = sheet.height / (FRAMES / COLS);
+        g.drawImage(sheet, (f % COLS) * sw, Math.floor(f / COLS) * sh, sw, sh, 0, 0, W, H); shown = turn;
       }
       const { tipX: x, tipY: y, endX: ex, side } = box, ey = box.loomTop + L.fell;
       const slack = L.weaving ? 12 : 30, buzz = Math.sin(clock * 26) * Math.min(3, Math.abs(L.spin) / 60);
@@ -86,12 +97,12 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }); io.observe(hero.current!);
     const vis = () => wake(); document.addEventListener('visibilitychange', vis);
     measure(); draw(); wake();
-    sheet.src = '/art/charkha-spin.webp';
-    Promise.all([sheet.decode(), base.decode()]).then(() => {
-      if (dead) return;
-      ready = true; g.drawImage(base, 0, 0, c.width, c.height); draw(); c.style.opacity = '1'; base.style.opacity = '0';
+    // Decoding from a blob happens off the main thread, so a large sheet never freezes the page.
+    fetch('/art/charkha-wheel.webp', { signal: load.signal }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }).then((b_) => createImageBitmap(b_)).then((bmp) => {
+      if (dead) { bmp.close(); return; }
+      sheet = bmp; shown = NaN; draw(); box_.dataset.live = '';
     }).catch(() => { /* the still picture stays */ });
-    return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis); on.forEach(([k, f]) => b.removeEventListener(k, f)); L.wake = () => {}; };
+    return () => { dead = true; load.abort(); sheet?.close(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis); on.forEach(([k, f]) => b.removeEventListener(k, f)); L.wake = () => {}; };
   }, [link, hero, loom]);
 
   return (
@@ -101,16 +112,20 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
         <div aria-hidden="true" className="charkha-floor absolute inset-x-0 bottom-0 h-[17%]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/toran.webp" alt="" width={1400} height={376} className="absolute left-1/2 top-0 hidden h-auto w-[104%] max-w-none -translate-x-1/2 lg:block" />
-        <div className="absolute bottom-[6%] left-1/2 aspect-[1115/801] h-[84%] -translate-x-1/2 sm:h-[86%] lg:bottom-[8%] lg:h-auto lg:w-[min(90%,92svh)]">
+        <div ref={scene} className="charkha absolute bottom-[6%] left-1/2 aspect-[1115/801] h-[84%] -translate-x-1/2 sm:h-[86%] lg:bottom-[8%] lg:h-auto lg:w-[min(90%,92svh)]">
           <span aria-hidden="true" className="charkha-orb absolute left-[33%] top-[46%] aspect-square w-[63%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
           <span aria-hidden="true" className="absolute inset-x-[14%] bottom-[-1%] h-[13%] -rotate-2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(20_10_40/.42),transparent)]" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={still} src="/art/charkha.webp" alt="" width={1115} height={801} className="absolute inset-0 h-full w-full" />
-          <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full opacity-0" />
+          <img src="/art/charkha.webp" alt="" width={1115} height={801} className="whole absolute inset-0 h-full w-full" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/art/charkha-stand.webp" alt="" width={1115} height={801} className="part absolute inset-0 h-full w-full" />
+          <canvas ref={cv} aria-hidden="true" className="part absolute left-[-1.775%] top-[-1.911%] h-[89.17%] w-[65.68%]" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/art/charkha-front.webp" alt="" width={1115} height={801} className="part absolute inset-0 h-full w-full" />
           <button ref={btn} type="button" aria-label={t('spin')} title={t('spin')} className="absolute left-0 top-0 h-[86%] w-[62%] cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing" />
         </div>
       </div>
-      <svg ref={svg} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full" fill="none" strokeLinecap="round">
+      <svg ref={svg} aria-hidden="true" className="pointer-events-none absolute top-0 z-10 h-full" fill="none" strokeLinecap="round">
         <path ref={yarn} stroke="#A84D00" strokeWidth="4" /><path ref={twist} stroke="#FFA447" strokeWidth="2.6" strokeDasharray="7 2.5" />
       </svg>
     </>

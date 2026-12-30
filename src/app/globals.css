@@ -70,6 +70,9 @@
 .weave { background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / .10) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgb(0 0 0 / .10) 0 1px, transparent 1px 4px); }
 
 /* The charkha's corner: a jharokha window with the sun behind the wheel, or the moon at night. */
+/* One whole picture until the moving parts are ready, then the parts. */
+.charkha .part, .charkha[data-live] .whole { visibility: hidden; }
+.charkha[data-live] .part { visibility: visible; }
 .charkha-room { background: #ffd8ab; }
 .charkha-sky { background: linear-gradient(#ffeccf, #fff8ec); }
 .charkha-orb { background: #ffb765; }

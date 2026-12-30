@@ -121,12 +121,19 @@ export function LoomHero() {
         g.uniform4f(u('shuttle'), sx, sy, half, half * 0.3);
         g.drawArrays(g.TRIANGLES, 0, 3);
 
+        // Dry weather: copy the cloth across and run the glass only where the buttons are. Rain needs the whole picture.
+        const dry = wet === 0;
+        if (dry) { g.bindFramebuffer(g.READ_FRAMEBUFFER, fbo); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null); g.blitFramebuffer(0, 0, W, H, 0, 0, W, H, g.COLOR_BUFFER_BIT, g.NEAREST); }
         g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(glass.p);
         g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, sceneT);
         const q = glass.u;
         g.uniform1i(q('scene'), 0); g.uniform4fv(q('glassRects[0]'), rects); g.uniform4f(q('glassContact'), contact[0], contact[1], glow > 0.01 ? contact[2] : 0, press);
         g.uniform2f(q('glassViewport'), w, h); g.uniform1f(q('clock'), clock); g.uniform1f(q('night'), dark); g.uniform4f(q('seasonMix'), wet, 0, 0, 0);
-        g.drawArrays(g.TRIANGLES, 0, 3);
+        if (dry) {
+          g.enable(g.SCISSOR_TEST);
+          buttons.forEach((_, n) => { const [cx, cy, hw, hh] = rects.slice(n * 8, n * 8 + 4); g.scissor(Math.floor((cx - hw - 2) * dpr), Math.floor((cy - hh - 2) * dpr), Math.ceil((hw * 2 + 4) * dpr), Math.ceil((hh * 2 + 4) * dpr)); g.drawArrays(g.TRIANGLES, 0, 3); });
+          g.disable(g.SCISSOR_TEST);
+        } else g.drawArrays(g.TRIANGLES, 0, 3);
         link.current.fell = h - (fell + (resting ? 0 : N * cell * 0.5)) / dpr;
         const im = shuttle.current!;
         im.style.transform = `translate3d(${sx / dpr - shW / 2}px, ${h - sy / dpr - im.offsetHeight / 2}px, 0) scaleX(${dir})`;
