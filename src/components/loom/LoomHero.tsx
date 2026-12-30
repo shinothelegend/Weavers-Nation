@@ -30,7 +30,8 @@ export function LoomHero() {
   useEffect(() => { ctl.current.dye(); }, [theme]);
 
   useEffect(() => {
-    const el = root.current!, canvas = cv.current!;
+    // Held for the life of the effect: React clears refs a moment before cleanup runs, and a frame can land in between.
+    const el = root.current!, canvas = cv.current!, im = shuttle.current!;
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) { link.current.weaving = false; link.current.fell = canvas.clientHeight / 2; return; }
     let dead = false, stop = () => {};
@@ -93,7 +94,7 @@ export function LoomHero() {
         g.bindFramebuffer(g.FRAMEBUFFER, fbo); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, sceneT, 0);
         rects = new Array(16).fill(0);
         buttons.forEach((b, i) => { const r = b.getBoundingClientRect(); rects.splice(i * 8, 4, r.left - box.left + r.width / 2, h - (r.top - box.top + r.height / 2), r.width / 2, r.height / 2); });
-        shW = shuttle.current!.offsetWidth;
+        shW = im.offsetWidth;
       };
 
       let picks = still ? PASSES : 5, hold = 0, wet = 0, clock = 0, last = 0, raf = 0, timer = 0, seen = true, contact = [0, 0, 0, 0], press = 0, glow = 0, target = 0;
@@ -135,7 +136,6 @@ export function LoomHero() {
           g.disable(g.SCISSOR_TEST);
         } else g.drawArrays(g.TRIANGLES, 0, 3);
         link.current.fell = h - (fell + (resting ? 0 : N * cell * 0.5)) / dpr;
-        const im = shuttle.current!;
         im.style.transform = `translate3d(${sx / dpr - shW / 2}px, ${h - sy / dpr - im.offsetHeight / 2}px, 0) scaleX(${dir})`;
       };
 

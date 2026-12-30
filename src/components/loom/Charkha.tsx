@@ -25,7 +25,9 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
   const yarn = useRef<SVGPathElement>(null), twist = useRef<SVGPathElement>(null), svg = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
+    // Held for the life of the effect: React clears refs a moment before cleanup runs, and a frame can land in between.
     const b = btn.current!, c = cv.current!, box_ = scene.current!, g = c.getContext('2d')!, L = link.current;
+    const heroEl = hero.current!, loomEl = loom.current!, svgEl = svg.current!, yarnEl = yarn.current!, twistEl = twist.current!;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let sheet: ImageBitmap | null = null; const load = new AbortController();
     let turn = 0, shown = NaN, last = 0, raf = 0, seen = true, dead = false, clock = 0;
@@ -33,7 +35,8 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
     let box = { left: 0, tipX: 0, tipY: 0, endX: 0, loomTop: 0, side: true };
 
     const measure = () => {
-      const h = hero.current!.getBoundingClientRect(), r = box_.getBoundingClientRect(), w = c.getBoundingClientRect(), l = loom.current!.getBoundingClientRect();
+      if (!c.isConnected) return;
+      const h = heroEl.getBoundingClientRect(), r = box_.getBoundingClientRect(), w = c.getBoundingClientRect(), l = loomEl.getBoundingClientRect();
       const k = Math.min(devicePixelRatio || 1, 2), W = Math.round(w.width * k), H = Math.round(w.height * k);
       if (W !== c.width || H !== c.height) { c.width = W; c.height = H; g.imageSmoothingQuality = 'high'; shown = NaN; }
       const side = l.left > r.left + 40;
@@ -41,8 +44,8 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
       // Only the strip the yarn crosses is repainted, not the whole hero.
       const left = Math.floor(Math.min(tipX, endX) - 14), wide = Math.ceil(Math.abs(tipX - endX) + 28);
       box = { left, tipX, tipY: r.top - h.top + r.height * TIP.y, endX, loomTop: l.top - h.top, side };
-      Object.assign(svg.current!.style, { left: `${left}px`, width: `${wide}px` });
-      svg.current!.setAttribute('viewBox', `${left} 0 ${wide} ${h.height}`);
+      Object.assign(svgEl.style, { left: `${left}px`, width: `${wide}px` });
+      svgEl.setAttribute('viewBox', `${left} 0 ${wide} ${h.height}`);
     };
     const draw = () => {
       if (sheet && turn !== shown) {
@@ -58,8 +61,8 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
       const slack = L.weaving ? 12 : 30, buzz = Math.sin(clock * 26) * Math.min(3, Math.abs(L.spin) / 60);
       const mx = side ? (x + ex) / 2 : ex + 4, my = side ? Math.max(y, ey) * 0.5 + Math.min(y, ey) * 0.5 + slack + buzz : (y + ey) / 2;
       const d = `M${x.toFixed(1)} ${y.toFixed(1)}Q${(mx + (side ? 0 : buzz)).toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      yarn.current!.setAttribute('d', d); twist.current!.setAttribute('d', d);
-      twist.current!.style.strokeDashoffset = String(-(turn * 0.55) % 900);
+      yarnEl.setAttribute('d', d); twistEl.setAttribute('d', d);
+      twistEl.style.strokeDashoffset = String(-(turn * 0.55) % 900);
     };
     const tick = (now: number) => {
       raf = 0;
@@ -93,8 +96,8 @@ export function Charkha({ link, hero, loom }: { link: MutableRefObject<Link>; he
     const on: [string, any][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['click', click]];
     on.forEach(([k, f]) => b.addEventListener(k, f));
 
-    const ro = new ResizeObserver(() => { measure(); draw(); wake(); }); ro.observe(hero.current!); ro.observe(c);
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }); io.observe(hero.current!);
+    const ro = new ResizeObserver(() => { measure(); draw(); wake(); }); ro.observe(heroEl); ro.observe(c);
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }); io.observe(heroEl);
     const vis = () => wake(); document.addEventListener('visibilitychange', vis);
     measure(); draw(); wake();
     // Decoding from a blob happens off the main thread, so a large sheet never freezes the page.
