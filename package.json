@@ -1,37 +1,35 @@
 {
   "name": "weavers-nation",
   "version": "1.0.0",
-  "description": "Weavers Nation - Data-driven artisanal discovery platform",
+  "description": "Weavers Nation: a marketplace for Indian handloom, the weavers and the designers",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx src/db/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
+    "@fontsource-variable/google-sans": "^6.0.1",
     "autoprefixer": "^10.4.20",
     "bcryptjs": "^2.4.3",
     "drizzle-orm": "^0.35.3",
     "framer-motion": "^11.11.9",
     "lucide-react": "^0.453.0",
     "next": "^14.2.18",
-    "pg-gateway": "^0.3.0-beta.4",
     "postcss": "^8.4.47",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwindcss": "^3.4.15",
-    "uuid": "^10.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@prisma/client": "^5.21.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.17.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/uuid": "^10.0.0",
-    "prisma": "^5.21.1",
     "tsx": "^4.19.1",
     "typescript": "^5.6.3"
   }

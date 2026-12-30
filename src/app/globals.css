@@ -1,106 +1,84 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Caveat:wght@600;700&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --color-azure: #00A8FF;
-  --color-light-sky: #7ACBFF;
-  --color-pale-sky: #BFE6FF;
-  --color-white: #FFFFFF;
-  --color-ink: #000000;
-  --dither-pixel-size: 22px;
-  --dither-noise-scale: 0.0035;
-  --dither-strength: 0.18;
+@layer base {
+  :root { --head: 68px; --ease: cubic-bezier(.2,.7,.2,1); }
+  @media (min-width: 1024px) { :root { --head: 84px; } }
+  .font-display { font-weight: 700; letter-spacing: -.035em; }
+  :lang(hi) .font-display, :lang(te) .font-display, .font-display:lang(hi), .font-display:lang(te) { letter-spacing: -.01em; }
+  html { scrollbar-gutter: stable; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+  body { @apply bg-white font-sans text-[16px] leading-relaxed text-ink antialiased; -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid #17196b; outline-offset: 3px; border-radius: 6px; }
+  .on-dark :focus-visible { outline-color: #ffb366; }
+  ::selection { background: #ffd9b0; color: #14143f; }
+  input, select, textarea, button { font: inherit; color: inherit; }
 }
 
-body {
-  background-color: #FAFCFF;
-  color: #000000;
-  font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-page px-4 sm:px-6 lg:px-10; }
+  .h-page { @apply font-display text-[clamp(2.6rem,6vw,5.4rem)] leading-[1.02] text-navy; }
+  .h-sec { @apply font-display text-[clamp(2.1rem,4.4vw,4rem)] leading-[1.04] text-navy; }
+  .btn { @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-7 font-bold transition-[background-color,color,transform,box-shadow] duration-200 active:scale-[.97] disabled:pointer-events-none; }
+  .btn-saffron { @apply btn bg-saffron text-ink hover:bg-saffron-light disabled:bg-line disabled:text-navy-soft; }
+  .btn-navy { @apply btn bg-navy text-white hover:bg-navy-deep disabled:bg-line disabled:text-navy-soft; }
+  .btn-line { @apply btn border border-navy/30 bg-white text-navy hover:border-navy hover:bg-navy-tint; }
+  .field { @apply min-h-[48px] w-full rounded-[14px] border border-[#8587ab] bg-white px-3.5 py-2.5 outline-none transition-shadow placeholder:text-[#565A8C] focus:border-navy focus:shadow-[0_0_0_3px_rgb(23_25_107/.16)] aria-[invalid=true]:border-sindoor; }
+  .link { @apply font-semibold text-navy underline decoration-saffron decoration-2 underline-offset-4 hover:decoration-navy; }
+  .photo { @apply relative overflow-hidden bg-khadi; }
+  .photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+  .scroll-x { @apply flex snap-x overflow-x-auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: #c9cae0 transparent; }
 }
 
-/* Cursive Handwriting Write-on Keyframes - Zero Clipping with Generous Inset Margins */
-@keyframes cursive-write {
-  0% {
-    clip-path: inset(-30% 100% -30% -10%);
-    opacity: 0;
-    transform: translateX(-6px);
-  }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(-30% -10% -30% -10%);
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
+/* Saree borders, drawn as tiny repeating SVGs. */
+.border-temple { height: 25px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath fill='%23F58220' d='M0 28v-8.500C6.500 19 11.500 12 14 1c2.500 11 7.500 18 14 18.500V28z'/%3E%3Cpath fill='none' stroke='%23FFC98A' stroke-width='1.6' d='M0 24h28'/%3E%3Ccircle cx='14' cy='17' r='1.9' fill='%23FFC98A'/%3E%3C/svg%3E") repeat-x center bottom/28px 28px; }
+.border-temple-navy { height: 25px; margin-bottom: -1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath fill='%2317196B' d='M0 28v-8.500C6.500 19 11.500 12 14 1c2.500 11 7.500 18 14 18.500V28z'/%3E%3C/svg%3E") repeat-x center bottom/28px 28px; }
+.border-ikat { height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='26'%3E%3Cpath fill='%230E7A35' d='M0 0h36v3H0zM0 23h36v3H0z'/%3E%3Cpath fill='%2317196B' d='M16 6h4v2h3v2h3v2h3v2h-3v2h-3v2h-3v2h-4v-2h-3v-2h-3v-2H7v-2h3v-2h3V8h3z'/%3E%3Cpath fill='%23fff' d='M16 10h4v2h2v2h-2v2h-4v-2h-2v-2h2z'/%3E%3Cpath fill='%23F58220' d='M0 11h3v1h2v2H3v1H0zM36 11h-3v1h-2v2h2v1h3z'/%3E%3C/svg%3E") repeat-x center/36px 26px; }
+.weave { background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / .10) 0 1px, transparent 1px 4px), repeating-linear-gradient(0deg, rgb(0 0 0 / .10) 0 1px, transparent 1px 4px); }
 
-.animate-cursive-line1 {
-  animation: cursive-write 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
+/* Page change: weft bands shoot across from alternate sides, then pull out. */
+.weft { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; pointer-events: none; }
+.weft.on { display: flex; pointer-events: auto; }
+.weft i { flex: 1; margin-bottom: -1px; transform: scaleX(0); transform-origin: left; }
+.weft i:nth-child(even) { transform-origin: right; }
+.weft.in i { transform: scaleX(1); transition: transform .3s cubic-bezier(.65,0,.2,1); transition-delay: calc(var(--n) * 22ms); }
+.weft.out i { transform: scaleX(0); transform-origin: right; transition: transform .36s cubic-bezier(.65,0,.2,1); transition-delay: calc(var(--n) * 20ms); }
+.weft.out i:nth-child(even) { transform-origin: left; }
 
-.animate-cursive-line2 {
-  opacity: 0;
-  animation: cursive-write 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
-}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+::view-transition-group(piece) { animation-duration: .46s; animation-timing-function: cubic-bezier(.3,0,.1,1); }
+::view-transition-old(piece), ::view-transition-new(piece) { height: 100%; width: 100%; object-fit: cover; }
 
-/* Mode Shift Celestial Gentle Bloom */
-@keyframes celestial-bloom {
-  0% {
-    opacity: 0.45;
-    transform: scale(0.99);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.02);
-  }
-}
+@keyframes bob { 50% { transform: translateY(-6px); } }
+.bob { animation: bob 5s ease-in-out infinite; }
+@keyframes thread { to { background-position: 200% 0; } }
+.thread-bar { height: 3px; background: linear-gradient(90deg, #f58220, #fff, #0e7a35, #17196b, #f58220) 0 0/200% 100%; animation: thread 1.1s linear infinite; }
 
-.animate-celestial-bloom {
-  animation: celestial-bloom 1.0s ease-out forwards;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
+@media (forced-colors: active) { .btn, .field { border: 1px solid; } }
 
-/* Custom crisp scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #EFF6FC;
-}
-::-webkit-scrollbar-thumb {
-  background: #BFE6FF;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #7ACBFF;
-}
+/* Header and phone tab bar. */
+.bar.solid { background: rgb(255 255 255 / .82); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: 0 1px 0 rgb(20 20 63 / .07); }
 
-/* Universal button press and hover micro-interaction */
-button, a.btn, a[role="button"] {
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), 
-              box-shadow 0.25s ease, 
-              background-color 0.2s ease, 
-              color 0.2s ease, 
-              border-color 0.2s ease;
-}
+/* One look for every dropdown. */
+select.field { appearance: none; cursor: pointer; padding-right: 46px; font-weight: 600; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2317196B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 15px center; }
 
-button:hover, a.btn:hover {
-  transform: translateY(-2px);
-}
+/* Tick boxes that draw their tick. */
+.tick { appearance: none; position: relative; height: 24px; width: 24px; flex: none; cursor: pointer; border-radius: 8px; border: 1.5px solid #8587ab; background: #fff; transition: background-color .25s, border-color .25s, transform .2s var(--ease); }
+.tick:checked { background: #17196b; border-color: #17196b; transform: scale(1.06); }
+.tick::after { content: ''; position: absolute; left: 7.5px; top: 3px; height: 11px; width: 6px; border: solid #fff; border-width: 0 2.4px 2.4px 0; border-radius: 1px; transform: rotate(45deg) scale(0); transform-origin: 60% 80%; transition: transform .2s var(--ease); }
+.tick:checked::after { transform: rotate(45deg) scale(1); }
+@media (forced-colors: active) { .tick { appearance: auto; } .tick::after { display: none; } }
 
-button:active, a.btn:active {
-  transform: scale(0.96) translateY(0);
-}
-
-/* Selection */
-::selection {
-  background-color: #BFE6FF;
-  color: #000000;
-}
+/* Jharokha: the scalloped window arch, used to frame categories and people. */
+.jharokha { -webkit-mask: var(--arch) center/100% 100% no-repeat; mask: var(--arch) center/100% 100% no-repeat;
+  --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 125' preserveAspectRatio='none'%3E%3Cpath d='M0 125V46c0-7 4-11 9-12 0-7 4-12 10-13 1-6 6-10 12-10 3-5 11-7 19-11 8 4 16 6 19 11 6 0 11 4 12 10 6 1 10 6 10 13 5 1 9 5 9 12v79z'/%3E%3C/svg%3E"); }
+.jharokha::after { display: none; }

@@ -1,6 +1,5 @@
 declare module 'bcryptjs' {
-  export function hash(s: string, salt: number | string): Promise<string>;
-  export function compare(s: string, hash: string): Promise<boolean>;
-  export function genSalt(rounds?: number): Promise<string>;
+  export function hash(data: string, rounds: number): Promise<string>;
+  export function hashSync(data: string, rounds: number): string;
+  export function compare(data: string, hash: string): Promise<boolean>;
 }
-

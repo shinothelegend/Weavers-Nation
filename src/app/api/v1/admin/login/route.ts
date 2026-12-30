@@ -1,46 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { authenticateAdmin, COOKIE_NAME } from '@/lib/auth';
-import { createErrorEnvelope } from '@/lib/validation';
+import { NextResponse } from 'next/server';
+import { COOKIE_NAME, SESSION_SECONDS, login } from '@/lib/auth';
+import { ApiError, route } from '@/server/http';
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { email, password } = body;
+const WINDOW = 10 * 60 * 1000;
+const LIMIT = 10;
+const failures = new Map<string, number[]>();
 
-    if (!email || !password) {
-      return createErrorEnvelope('VALIDATION_ERROR', 'Email and password are required.', {
-        email: !email ? 'Email is required' : '',
-        password: !password ? 'Password is required' : '',
-      });
-    }
-
-    const authResult = await authenticateAdmin(email, password);
-    if (!authResult) {
-      return createErrorEnvelope('AUTHENTICATION_FAILED', 'Invalid email or password.', {
-        auth: 'Incorrect credentials provided.',
-      }, 401);
-    }
-
-    const response = NextResponse.json({
-      success: true,
-      token: authResult.token,
-      admin: {
-        id: authResult.admin.id,
-        email: authResult.admin.email,
-      },
-    });
-
-    response.cookies.set(COOKIE_NAME, authResult.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 24 * 60 * 60,
-    });
-
-    return response;
-  } catch (error: any) {
-    return createErrorEnvelope('INTERNAL_ERROR', error.message || 'Login failed.', {}, 500);
+export const POST = route('admin.login', async (req) => {
+  const body = await req.json();
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!email || !password) throw new ApiError('VALIDATION_ERROR', 'Enter your email and password.', { ...(!email && { email: 'Enter your email.' }), ...(!password && { password: 'Enter your password.' }) });
+  const recent = (failures.get(email) || []).filter((t) => t > Date.now() - WINDOW);
+  if (recent.length >= LIMIT) throw new ApiError('RATE_LIMITED', 'Too many attempts. Please wait 10 minutes and try again.');
+  const s = await login(email, password);
+  if (!s) {
+    failures.set(email, [...recent, Date.now()]);
+    throw new ApiError('UNAUTHENTICATED', 'That email and password do not match.');
   }
-}
-
+  failures.delete(email);
+  const res = NextResponse.json({ email: s.email });
+  res.cookies.set(COOKIE_NAME, s.token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_SECONDS });
+  return res;
+});
